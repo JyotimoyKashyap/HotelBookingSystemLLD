@@ -1,13 +1,155 @@
 package com.jyotimoykashyap.hotelbookingsystemlld.services;
 
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.AddressDto;
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.AvailableRoomTypeDto;
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.PropertySummaryDto;
 import com.jyotimoykashyap.hotelbookingsystemlld.dto.SearchCriteria;
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.SearchQueryDto;
 import com.jyotimoykashyap.hotelbookingsystemlld.dto.SearchResponse;
+import com.jyotimoykashyap.hotelbookingsystemlld.entities.Address;
+import com.jyotimoykashyap.hotelbookingsystemlld.entities.Property;
+import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomType;
+import com.jyotimoykashyap.hotelbookingsystemlld.repositories.PropertyRepository;
+import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository;
+import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository.RoomTypeMaxBookedProjection;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.search.PropertyFilter;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.search.RoomTypeFilter;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class SearchService {
 
+    private final PropertyRepository propertyRepository;
+    private final RoomInventoryRepository roomInventoryRepository;
+    private final List<PropertyFilter> propertyFilters;
+    private final List<RoomTypeFilter> roomTypeFilters;
+
+    public SearchService(
+            PropertyRepository propertyRepository,
+            RoomInventoryRepository roomInventoryRepository,
+            List<PropertyFilter> propertyFilters,
+            List<RoomTypeFilter> roomTypeFilters
+    ) {
+        this.propertyRepository = propertyRepository;
+        this.roomInventoryRepository = roomInventoryRepository;
+        this.propertyFilters = propertyFilters;
+        this.roomTypeFilters = roomTypeFilters;
+    }
+
+    /**
+     * Searches properties by city/locality and evaluates composable filters plus per-night availability.
+     */
+    @Transactional(readOnly = true)
     public SearchResponse search(SearchCriteria criteria) {
-        throw new UnsupportedOperationException("SearchService.search is not implemented yet");
+        validateCriteria(criteria);
+
+        String normalizedQuery = criteria.query().trim().toLowerCase(Locale.ROOT);
+        SearchQueryDto queryDto = new SearchQueryDto(
+                normalizedQuery, criteria.from(), criteria.to(), criteria.guests()
+        );
+
+        List<Property> matchingProperties = propertyRepository.findByCityOrLocality(normalizedQuery).stream()
+                .filter(property -> matchesAllPropertyFilters(property, criteria))
+                .toList();
+
+        List<String> candidateRoomTypeIds = matchingProperties.stream()
+                .flatMap(property -> property.getRoomTypes().stream())
+                .map(RoomType::getId)
+                .toList();
+
+        if (candidateRoomTypeIds.isEmpty()) {
+            return new SearchResponse(queryDto, 0, List.of());
+        }
+
+        Map<String, Integer> maxBookedByRoomType = roomInventoryRepository
+                .findMaxBookedRoomsByRoomTypeIds(candidateRoomTypeIds, criteria.from(), criteria.to())
+                .stream()
+                .collect(Collectors.toMap(
+                        RoomTypeMaxBookedProjection::getRoomTypeId,
+                        RoomTypeMaxBookedProjection::getMaxBookedRooms
+                ));
+
+        long nights = ChronoUnit.DAYS.between(criteria.from(), criteria.to());
+        List<PropertySummaryDto> summaries = matchingProperties.stream()
+                .map(property -> toPropertySummary(property, criteria, maxBookedByRoomType, nights))
+                .filter(summary -> !summary.availableRoomTypes().isEmpty())
+                .toList();
+
+        return new SearchResponse(queryDto, summaries.size(), summaries);
+    }
+
+    private void validateCriteria(SearchCriteria criteria) {
+        if (criteria.query() == null || criteria.query().trim().isEmpty()) {
+            throw new IllegalArgumentException("Search query 'q' is required");
+        }
+        if (criteria.from() == null || criteria.to() == null || !criteria.from().isBefore(criteria.to())) {
+            throw new IllegalArgumentException("Check-out date 'to' must be after check-in date 'from'");
+        }
+        if (criteria.guests() < 1) {
+            throw new IllegalArgumentException("guests must be at least 1");
+        }
+        if (criteria.minPrice() != null && criteria.maxPrice() != null
+                && criteria.minPrice().compareTo(criteria.maxPrice()) > 0) {
+            throw new IllegalArgumentException("minPrice cannot exceed maxPrice");
+        }
+    }
+
+    private boolean matchesAllPropertyFilters(Property property, SearchCriteria criteria) {
+        return propertyFilters.stream().allMatch(filter -> filter.matches(property, criteria));
+    }
+
+    private PropertySummaryDto toPropertySummary(
+            Property property,
+            SearchCriteria criteria,
+            Map<String, Integer> maxBookedByRoomType,
+            long nights
+    ) {
+        List<AvailableRoomTypeDto> availableRoomTypes = property.getRoomTypes().stream()
+                .map(roomType -> {
+                    int maxBooked = maxBookedByRoomType.getOrDefault(roomType.getId(), 0);
+                    int availableRooms = Math.max(0, roomType.getTotalInventory() - maxBooked);
+                    return new RoomAvailability(roomType, availableRooms);
+                })
+                .filter(item -> roomTypeFilters.stream()
+                        .allMatch(filter -> filter.matches(item.roomType(), item.availableRooms(), criteria)))
+                .map(item -> new AvailableRoomTypeDto(
+                        item.roomType().getId(),
+                        item.roomType().getName(),
+                        item.roomType().getMaxGuests(),
+                        item.availableRooms(),
+                        item.roomType().getBasePricePerNight(),
+                        item.roomType().getBasePricePerNight().multiply(BigDecimal.valueOf(nights))
+                ))
+                .toList();
+
+        Address address = property.getAddress();
+        AddressDto addressDto = new AddressDto(
+                address.getStreetAddress(),
+                address.getLandmark(),
+                address.getLocality(),
+                address.getCity(),
+                address.getPincode()
+        );
+
+        List<String> amenities = property.getAmenities().stream().sorted().toList();
+        return new PropertySummaryDto(
+                property.getId(),
+                property.getName(),
+                property.getStarRating(),
+                addressDto,
+                amenities,
+                availableRoomTypes
+        );
+    }
+
+    private record RoomAvailability(RoomType roomType, int availableRooms) {
     }
 }
