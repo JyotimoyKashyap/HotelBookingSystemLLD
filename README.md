@@ -42,8 +42,9 @@ Backend design and implementation for a hotel booking platform built with **Java
 - **Mocked External Services**: Payment gateway interactions are mocked in-process behind an abstraction rather than calling live third-party APIs.
 
 ## What I Would Do With More Time
-- **Hold Expiry Scheduler**: Automatically expire unpaid `PENDING_PAYMENT` bookings after a configurable TTL (e.g., 15 minutes) and release their held inventory.
+- **Elasticsearch-Backed Property Discovery (HLD)**: Offload fuzzy text/geo search, multi-attribute filtering, and faceted ranking to Elasticsearch (kept in sync via domain events/CDC) while keeping SQL (`room_inventory`) as the atomic source of truth for booking availability.
+- **Pending Hold Expiry & Redis Distributed Locking (HLD)**: Add a scheduled SQL sweeper (using `idx_bookings_status_created`) to automatically expire unpaid `PENDING_PAYMENT` bookings after a configurable TTL (e.g., 15 minutes) and release their held inventory; at an HLD/multi-node scale, explore **Redis with TTL-based holds and distributed locking** specifically for active pending bookings under high contention, paired with SQL reconciliation as the durable source of truth.
 - **Dynamic & Seasonal Pricing**: Support date-range rate overrides, weekend multipliers, and promo/coupon engines.
-- **Production Database & Concurrency Hardening**: Add Flyway/Liquibase migrations, PostgreSQL support, and pessimistic locking or distributed locks for high-contention inventory.
+- **Production Database & Concurrency Hardening**: Add Flyway/Liquibase migrations, PostgreSQL support, and pessimistic row locking (`SELECT ... FOR UPDATE`) where strict DB serialization is preferred.
 - **Authentication & Authorization**: Add Spring Security + JWT to separate guest endpoints from owner onboarding/management endpoints.
 - **Live Swagger UI & Observability**: Wire `springdoc-openapi-starter-webmvc-ui` to serve `/swagger-ui.html` directly from [docs/openapi.yaml](docs/openapi.yaml), plus structured logging and metrics.
