@@ -10,8 +10,6 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record AddPropertyRequest(
-        @NotBlank(message = "ownerId is required")
-        String ownerId,
         @NotBlank(message = "Property name is required")
         String name,
         @Min(value = 1, message = "starRating must be between 1 and 5")

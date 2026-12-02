@@ -192,13 +192,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /api/properties:
+  /api/owners/{ownerId}/properties:
     post:
       tags:
         - Owners & Properties
       summary: Onboard a new property
       description: Adds a property with its address, amenities, and room types under an existing owner.
       operationId: addProperty
+      parameters:
+        - name: ownerId
+          in: path
+          required: true
+          description: Existing owner ID
+          schema:
+            type: string
+            example: own_01
       requestBody:
         required: true
         content:
@@ -618,15 +626,11 @@ components:
     AddPropertyRequest:
       type: object
       required:
-        - ownerId
         - name
         - starRating
         - address
         - roomTypes
       properties:
-        ownerId:
-          type: string
-          example: own_01
         name:
           type: string
           example: Hotel Leela Palace
