@@ -1,0 +1,40 @@
+package com.jyotimoykashyap.hotelbookingsystemlld.services.payment;
+
+import com.jyotimoykashyap.hotelbookingsystemlld.services.payment.PaymentGateway.GatewayResult;
+
+import java.math.BigDecimal;
+import java.util.Map;
+
+/**
+ * Shared base class handling gateway invocation and required detail field validation.
+ */
+public abstract class AbstractPaymentProcessor implements PaymentProcessor {
+
+    private final PaymentGateway paymentGateway;
+
+    protected AbstractPaymentProcessor(PaymentGateway paymentGateway) {
+        this.paymentGateway = paymentGateway;
+    }
+
+    @Override
+    public final PaymentResult process(BigDecimal amount, Map<String, Object> details) {
+        if (details == null) {
+            throw new IllegalArgumentException("Payment details are required for " + methodName());
+        }
+        validateDetails(details);
+        GatewayResult result = paymentGateway.charge(methodName(), amount, details);
+        return new PaymentResult(result.status(), result.gatewayReference());
+    }
+
+    protected abstract void validateDetails(Map<String, Object> details);
+
+    protected String requireDetail(Map<String, Object> details, String key) {
+        Object value = details.get(key);
+        if (!(value instanceof String str) || str.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Payment detail '" + key + "' is required for " + methodName()
+            );
+        }
+        return str.trim();
+    }
+}
