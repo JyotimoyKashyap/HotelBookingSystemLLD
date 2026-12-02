@@ -7,6 +7,7 @@ Backend design and implementation for a hotel booking platform built with **Java
 - **Database Schema & Indexes:** [docs/schema.md](docs/schema.md)
 - **OpenAPI 3.0 Spec:** [docs/openapi.yaml](docs/openapi.yaml)
 - **Search & Filtering LLD:** [docs/search-lld.md](docs/search-lld.md)
+- **Cancellation & Policy LLD:** [docs/cancellation-lld.md](docs/cancellation-lld.md)
 
 ## How to Build & Run
 
