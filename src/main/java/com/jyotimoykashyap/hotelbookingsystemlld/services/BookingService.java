@@ -235,16 +235,18 @@ public class BookingService {
      * and fail immediately without retrying.
      */
     private <T> T executeWithRetry(Supplier<T> operation) {
-        for (int attempt = 1; attempt <= MAX_INVENTORY_RETRY_ATTEMPTS; attempt++) {
+        for (int attempt = 1; attempt < MAX_INVENTORY_RETRY_ATTEMPTS; attempt++) {
             try {
                 return operation.get();
-            } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
-                if (attempt == MAX_INVENTORY_RETRY_ATTEMPTS) {
-                    throw new ConflictException("Concurrent inventory update conflict; please retry");
-                }
+            } catch (OptimisticLockingFailureException | DataIntegrityViolationException ignored) {
+                // Retry in a fresh transaction
             }
         }
-        throw new ConflictException("Concurrent inventory update conflict; please retry");
+        try {
+            return operation.get();
+        } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
+            throw new ConflictException("Concurrent inventory update conflict; please retry");
+        }
     }
 
     private void validateBookingRequest(CreateBookingRequest request) {

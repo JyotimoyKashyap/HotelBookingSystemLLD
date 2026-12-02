@@ -85,7 +85,7 @@ public class PropertyService {
     }
 
     private Set<String> normalizeAmenities(List<String> amenities) {
-        if (amenities == null || amenities.isEmpty()) {
+        if (amenities == null) {
             return new HashSet<>();
         }
         return amenities.stream()

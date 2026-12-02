@@ -153,44 +153,54 @@ public class PaymentService {
             String paymentId,
             PaymentResult result
     ) {
-        for (int attempt = 1; attempt <= MAX_INVENTORY_RELEASE_RETRIES; attempt++) {
+        for (int attempt = 1; attempt < MAX_INVENTORY_RELEASE_RETRIES; attempt++) {
             try {
-                return transactionTemplate.execute(status -> {
-                    Booking booking = bookingRepository.findById(bookingId)
-                            .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
-                    Payment payment = paymentRepository.findById(paymentId)
-                            .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
-
-                    BookingStatus nextStatus = result.status() == PaymentStatus.SUCCESS
-                            ? BookingStatus.CONFIRMED
-                            : BookingStatus.PAYMENT_FAILED;
-
-                    booking.setStatus(nextStatus);
-                    bookingRepository.save(booking);
-
-                    payment.setStatus(result.status());
-                    payment.setGatewayReference(result.gatewayReference());
-                    payment.setProcessedAt(Instant.now());
-                    Payment savedPayment = paymentRepository.save(payment);
-
-                    if (nextStatus == BookingStatus.PAYMENT_FAILED) {
-                        roomInventoryService.releaseRooms(
-                                booking.getRoomType().getId(),
-                                booking.getCheckIn(),
-                                booking.getCheckOut(),
-                                booking.getRoomsBooked()
-                        );
-                    }
-
-                    return toPaymentResponse(savedPayment, nextStatus);
-                });
-            } catch (OptimisticLockingFailureException ex) {
-                if (attempt == MAX_INVENTORY_RELEASE_RETRIES) {
-                    throw new ConflictException("Concurrent inventory update conflict during payment release");
-                }
+                return executeFinalizeTransaction(bookingId, paymentId, result);
+            } catch (OptimisticLockingFailureException ignored) {
+                // Retry inventory release in a fresh transaction
             }
         }
-        throw new ConflictException("Concurrent inventory update conflict during payment release");
+        try {
+            return executeFinalizeTransaction(bookingId, paymentId, result);
+        } catch (OptimisticLockingFailureException ex) {
+            throw new ConflictException("Concurrent inventory update conflict during payment release");
+        }
+    }
+
+    private PaymentResponse executeFinalizeTransaction(
+            String bookingId,
+            String paymentId,
+            PaymentResult result
+    ) {
+        return transactionTemplate.execute(status -> {
+            Booking booking = bookingRepository.findById(bookingId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
+            Payment payment = paymentRepository.findById(paymentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
+
+            BookingStatus nextStatus = result.status() == PaymentStatus.SUCCESS
+                    ? BookingStatus.CONFIRMED
+                    : BookingStatus.PAYMENT_FAILED;
+
+            booking.setStatus(nextStatus);
+            bookingRepository.save(booking);
+
+            payment.setStatus(result.status());
+            payment.setGatewayReference(result.gatewayReference());
+            payment.setProcessedAt(Instant.now());
+            Payment savedPayment = paymentRepository.save(payment);
+
+            if (nextStatus == BookingStatus.PAYMENT_FAILED) {
+                roomInventoryService.releaseRooms(
+                        booking.getRoomType().getId(),
+                        booking.getCheckIn(),
+                        booking.getCheckOut(),
+                        booking.getRoomsBooked()
+                );
+            }
+
+            return toPaymentResponse(savedPayment, nextStatus);
+        });
     }
 
     private PaymentResponse replayExistingPayment(
