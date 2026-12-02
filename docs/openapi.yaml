@@ -14,6 +14,8 @@ servers:
 tags:
   - name: Discovery
     description: Search and filter available properties
+  - name: Users
+    description: Register platform users who can create bookings
   - name: Owners & Properties
     description: Onboard standalone or multi-property owners and their properties
   - name: Bookings
@@ -122,6 +124,39 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/users:
+    post:
+      tags:
+        - Users
+      summary: Register a user
+      description: Registers a platform user. A valid user is required to create bookings.
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateUserResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: User with this email already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /api/owners:
     post:
       tags:
@@ -219,7 +254,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Property or room type not found
+          description: User, property, or room type not found
           content:
             application/json:
               schema:
@@ -513,6 +548,38 @@ components:
           type: string
           example: Leela Hospitality Group
 
+    CreateUserRequest:
+      type: object
+      required:
+        - name
+        - email
+        - phone
+      properties:
+        name:
+          type: string
+          example: Aarav Sharma
+        email:
+          type: string
+          format: email
+          example: aarav@example.com
+        phone:
+          type: string
+          example: +91-9988776655
+
+    CreateUserResponse:
+      type: object
+      properties:
+        userId:
+          type: string
+          example: usr_01
+        name:
+          type: string
+          example: Aarav Sharma
+        email:
+          type: string
+          format: email
+          example: aarav@example.com
+
     RoomTypeRequest:
       type: object
       required:
@@ -621,8 +688,6 @@ components:
       type: object
       required:
         - name
-        - email
-        - phone
       properties:
         name:
           type: string
@@ -630,22 +695,34 @@ components:
         email:
           type: string
           format: email
+          nullable: true
+          description: Optional at DB level; required by business logic for at least the primary guest
           example: aarav@example.com
         phone:
           type: string
+          nullable: true
+          description: Optional at DB level; required by business logic for at least the primary guest
           example: +91-9988776655
+        isPrimary:
+          type: boolean
+          default: false
+          example: true
 
     CreateBookingRequest:
       type: object
       required:
+        - userId
         - propertyId
         - roomTypeId
         - checkIn
         - checkOut
-        - guests
         - roomsRequested
-        - guest
+        - guests
       properties:
+        userId:
+          type: string
+          description: Valid registered user creating the booking
+          example: usr_01
         propertyId:
           type: string
           example: prop_101
@@ -660,18 +737,17 @@ components:
           type: string
           format: date
           example: "2026-12-13"
-        guests:
-          type: integer
-          format: int32
-          minimum: 1
-          example: 2
         roomsRequested:
           type: integer
           format: int32
           minimum: 1
           example: 1
-        guest:
-          $ref: "#/components/schemas/GuestDetailsDto"
+        guests:
+          type: array
+          minItems: 1
+          description: Staying guests; guest count for capacity checks is derived from guests.size()
+          items:
+            $ref: "#/components/schemas/GuestDetailsDto"
 
     BookingResponse:
       type: object
@@ -679,6 +755,9 @@ components:
         bookingId:
           type: string
           example: bkg_9001
+        userId:
+          type: string
+          example: usr_01
         propertyId:
           type: string
           example: prop_101
@@ -702,14 +781,14 @@ components:
           type: string
           format: date
           example: "2026-12-13"
-        guests:
-          type: integer
-          format: int32
-          example: 2
         roomsBooked:
           type: integer
           format: int32
           example: 1
+        guests:
+          type: array
+          items:
+            $ref: "#/components/schemas/GuestDetailsDto"
         totalAmount:
           type: number
           format: double

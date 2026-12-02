@@ -27,6 +27,7 @@ Backend design and implementation for a hotel booking platform built with **Java
 
 ## Key Design Decisions
 - **Unified Owner Model (`1:N`)**: A standalone single property is represented naturally as an `Owner` with one `Property`, avoiding a separate code path from multi-property chains.
+- **Separated Users, Owners, and Booking Guests**: `users` represents registered bookers (required on booking creation), `owners` represents individual or chain property owners, and `booking_guests` captures `1..N` staying guests per booking so bookers can book on behalf of others while preserving a historical guest snapshot.
 - **Extensible Property Search**: Search filters (price range, star rating, amenities) are designed around composable filter/specification rules so new filters can be added without modifying the core search pipeline.
 - **Double-Booking Prevention via Per-Night Inventory**: `room_inventory` tracks `booked_rooms` per `(room_type_id, stay_date)` with a unique constraint and optimistic locking (`version`). Booking holds rooms atomically across `[check_in, check_out)`, and payment failure or cancellation decrements `booked_rooms` to make inventory immediately discoverable again.
 - **Explicit Booking Lifecycle**: Bookings follow clear state transitions (`PENDING_PAYMENT` → `CONFIRMED` / `PAYMENT_FAILED` → `CANCELLED`), driven by payment outcomes and cancellation requests.
@@ -37,7 +38,7 @@ Backend design and implementation for a hotel booking platform built with **Java
 - **Half-Open Stay Intervals (`[checkIn, checkOut)`)**: Inventory is held for each night starting at `checkIn` up to `checkOut - 1 day`, so a guest checking out on a date frees the room for a guest checking in on that same date.
 - **Uniform Pricing & Currency**: Each room type has a flat `basePricePerNight` in `INR` (`totalAmount = basePricePerNight × nights × roomsBooked`), without dynamic/seasonal rates or taxes.
 - **Single Room Type per Booking**: One booking targets a single `roomTypeId` with `roomsRequested >= 1`.
-- **Guest Info Inline on Booking**: Authentication/user accounts are out of scope; guest contact details (`name`, `email`, `phone`) are submitted directly on booking creation.
+- **Registered Users & Multi-Guest Snapshots**: A valid registered `user` (`POST /api/users`) is required to create a booking (full authentication/JWT is out of scope), and at least one staying guest must be provided on booking creation (`email`/`phone` are optional at the DB level for co-guests; guest count for capacity checks is derived from the `guests` list).
 - **Mocked External Services**: Payment gateway interactions are mocked in-process behind an abstraction rather than calling live third-party APIs.
 
 ## What I Would Do With More Time
