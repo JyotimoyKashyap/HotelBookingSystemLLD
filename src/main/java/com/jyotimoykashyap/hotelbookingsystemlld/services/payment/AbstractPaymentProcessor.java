@@ -17,11 +17,16 @@ public abstract class AbstractPaymentProcessor implements PaymentProcessor {
     }
 
     @Override
-    public final PaymentResult process(BigDecimal amount, Map<String, Object> details) {
+    public final void validate(Map<String, Object> details) {
         if (details == null) {
             throw new IllegalArgumentException("Payment details are required for " + methodName());
         }
         validateDetails(details);
+    }
+
+    @Override
+    public final PaymentResult process(BigDecimal amount, Map<String, Object> details) {
+        validate(details);
         GatewayResult result = paymentGateway.charge(methodName(), amount, details);
         return new PaymentResult(result.status(), result.gatewayReference());
     }

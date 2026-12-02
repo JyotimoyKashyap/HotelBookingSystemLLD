@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -51,8 +53,9 @@ public class PaymentService {
     }
 
     /**
-     * Processes an idempotent payment for a {@code PENDING_PAYMENT} booking and updates booking status
-     * (and releases held inventory on payment failure).
+     * Processes an idempotent payment using a two-phase claim-and-finalize flow:
+     * claims {@code BookingStatus.PAYMENT_PROCESSING} (guarded by {@code @Version}) and inserts a
+     * {@code PENDING} payment record before calling the payment gateway, preventing concurrent dual-charges.
      */
     public PaymentResponse processPayment(String bookingId, PaymentRequest request) {
         String idempotencyKey = request.idempotencyKey().trim();
@@ -63,27 +66,91 @@ public class PaymentService {
             return replayExistingPayment(existingPayment.get(), bookingId, normalizedMethod);
         }
 
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
-        if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
-            throw new ConflictException(
-                    "Booking '" + bookingId + "' is not payable in status " + booking.getStatus()
-            );
-        }
-
         PaymentProcessor processor = processorFactory.getProcessor(normalizedMethod);
-        // Execute validation and gateway charge once before persistence/inventory-release retries.
-        PaymentResult result = processor.process(booking.getTotalAmount(), request.details());
+        processor.validate(request.details());
         String detailsJson = serializeDetails(request);
 
-        return persistPaymentOutcome(bookingId, idempotencyKey, normalizedMethod, detailsJson, result);
+        ClaimResult claim = claimPaymentSlot(bookingId, idempotencyKey, normalizedMethod, detailsJson);
+        if (claim.replayedResponse() != null) {
+            return claim.replayedResponse();
+        }
+
+        PaymentResult result;
+        try {
+            result = processor.process(claim.amount(), request.details());
+        } catch (RuntimeException ex) {
+            revertClaimOnGatewayError(bookingId, claim.paymentId());
+            throw ex;
+        }
+
+        return finalizePaymentOutcome(bookingId, claim.paymentId(), result);
     }
 
-    private PaymentResponse persistPaymentOutcome(
+    private ClaimResult claimPaymentSlot(
             String bookingId,
             String idempotencyKey,
             String normalizedMethod,
-            String detailsJson,
+            String detailsJson
+    ) {
+        try {
+            return transactionTemplate.execute(status -> {
+                Booking booking = bookingRepository.findById(bookingId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
+                if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
+                    throw new ConflictException(
+                            "Booking '" + bookingId + "' is not payable in status " + booking.getStatus()
+                    );
+                }
+
+                booking.setStatus(BookingStatus.PAYMENT_PROCESSING);
+                bookingRepository.saveAndFlush(booking);
+
+                Payment pending = paymentRepository.save(new Payment(
+                        booking,
+                        idempotencyKey,
+                        normalizedMethod,
+                        booking.getTotalAmount(),
+                        PaymentStatus.PENDING,
+                        null,
+                        detailsJson
+                ));
+
+                return new ClaimResult(pending.getId(), booking.getTotalAmount(), null);
+            });
+        } catch (DataIntegrityViolationException ex) {
+            Optional<Payment> winner = paymentRepository.findByIdempotencyKey(idempotencyKey);
+            if (winner.isPresent()) {
+                return new ClaimResult(
+                        null, null, replayExistingPayment(winner.get(), bookingId, normalizedMethod)
+                );
+            }
+            throw new ConflictException("Concurrent payment conflict for booking '" + bookingId + "'");
+        } catch (OptimisticLockingFailureException ex) {
+            throw new ConflictException("Booking '" + bookingId + "' is already being processed or paid");
+        }
+    }
+
+    private void revertClaimOnGatewayError(String bookingId, String paymentId) {
+        transactionTemplate.executeWithoutResult(status -> {
+            bookingRepository.findById(bookingId).ifPresent(booking -> {
+                if (booking.getStatus() == BookingStatus.PAYMENT_PROCESSING) {
+                    booking.setStatus(BookingStatus.PENDING_PAYMENT);
+                    bookingRepository.save(booking);
+                }
+            });
+            paymentRepository.findById(paymentId).ifPresent(payment -> {
+                if (payment.getStatus() == PaymentStatus.PENDING) {
+                    payment.setStatus(PaymentStatus.FAILED);
+                    payment.setProcessedAt(Instant.now());
+                    paymentRepository.save(payment);
+                }
+            });
+        });
+    }
+
+    private PaymentResponse finalizePaymentOutcome(
+            String bookingId,
+            String paymentId,
             PaymentResult result
     ) {
         for (int attempt = 1; attempt <= MAX_INVENTORY_RELEASE_RETRIES; attempt++) {
@@ -91,11 +158,8 @@ public class PaymentService {
                 return transactionTemplate.execute(status -> {
                     Booking booking = bookingRepository.findById(bookingId)
                             .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
-                    if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
-                        throw new ConflictException(
-                                "Booking '" + bookingId + "' is not payable in status " + booking.getStatus()
-                        );
-                    }
+                    Payment payment = paymentRepository.findById(paymentId)
+                            .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
 
                     BookingStatus nextStatus = result.status() == PaymentStatus.SUCCESS
                             ? BookingStatus.CONFIRMED
@@ -104,15 +168,10 @@ public class PaymentService {
                     booking.setStatus(nextStatus);
                     bookingRepository.save(booking);
 
-                    Payment payment = paymentRepository.save(new Payment(
-                            booking,
-                            idempotencyKey,
-                            normalizedMethod,
-                            booking.getTotalAmount(),
-                            result.status(),
-                            result.gatewayReference(),
-                            detailsJson
-                    ));
+                    payment.setStatus(result.status());
+                    payment.setGatewayReference(result.gatewayReference());
+                    payment.setProcessedAt(Instant.now());
+                    Payment savedPayment = paymentRepository.save(payment);
 
                     if (nextStatus == BookingStatus.PAYMENT_FAILED) {
                         roomInventoryService.releaseRooms(
@@ -123,14 +182,8 @@ public class PaymentService {
                         );
                     }
 
-                    return toPaymentResponse(payment, nextStatus);
+                    return toPaymentResponse(savedPayment, nextStatus);
                 });
-            } catch (DataIntegrityViolationException ex) {
-                Optional<Payment> winner = paymentRepository.findByIdempotencyKey(idempotencyKey);
-                if (winner.isPresent()) {
-                    return replayExistingPayment(winner.get(), bookingId, normalizedMethod);
-                }
-                throw new ConflictException("Concurrent payment conflict for booking '" + bookingId + "'");
             } catch (OptimisticLockingFailureException ex) {
                 if (attempt == MAX_INVENTORY_RELEASE_RETRIES) {
                     throw new ConflictException("Concurrent inventory update conflict during payment release");
@@ -151,6 +204,11 @@ public class PaymentService {
                     "Idempotency key '" + existing.getIdempotencyKey() + "' was already used for a different payment"
             );
         }
+        if (existing.getStatus() == PaymentStatus.PENDING) {
+            throw new ConflictException(
+                    "Payment with idempotency key '" + existing.getIdempotencyKey() + "' is currently in progress"
+            );
+        }
         return toPaymentResponse(existing, existing.getBooking().getStatus());
     }
 
@@ -169,5 +227,8 @@ public class PaymentService {
 
     private String serializeDetails(PaymentRequest request) {
         return jsonMapper.writeValueAsString(request.details());
+    }
+
+    private record ClaimResult(String paymentId, BigDecimal amount, PaymentResponse replayedResponse) {
     }
 }

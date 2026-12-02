@@ -85,6 +85,7 @@ erDiagram
         INT rooms_booked
         DECIMAL total_amount
         VARCHAR status
+        BIGINT version
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }

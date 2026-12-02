@@ -12,6 +12,9 @@ public interface PaymentProcessor {
 
     String methodName();
 
+    default void validate(Map<String, Object> details) {
+    }
+
     PaymentResult process(BigDecimal amount, Map<String, Object> details);
 
     record PaymentResult(

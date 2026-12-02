@@ -22,12 +22,15 @@ import com.jyotimoykashyap.hotelbookingsystemlld.repositories.PaymentRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.PropertyRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.UserRepository;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.payment.PaymentGateway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,6 +45,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -55,6 +61,8 @@ class HotelBookingE2EIntegrationTest {
     private MockMvc mockMvc;
     @Autowired
     private JsonMapper jsonMapper;
+    @MockitoSpyBean
+    private PaymentGateway paymentGateway;
 
     @Autowired
     private CancellationRepository cancellationRepository;
@@ -73,6 +81,7 @@ class HotelBookingE2EIntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
+        Mockito.clearInvocations(paymentGateway);
         cancellationRepository.deleteAll();
         paymentRepository.deleteAll();
         bookingRepository.deleteAll();
@@ -208,6 +217,34 @@ class HotelBookingE2EIntegrationTest {
     }
 
     @Test
+    void concurrentPaymentsWithDifferentIdempotencyKeysChargeGatewayOnlyOnce() throws Exception {
+        String ownerId = createOwner("Pay Race Owner", "payrace@hotel.example");
+        AddPropertyResponse property = addProperty(ownerId, 2);
+        String userId = createUser("Pay Race User", "payraceuser@example.com");
+
+        LocalDate checkIn = LocalDate.now().plusDays(12);
+        BookingResponse booking = createBooking(
+                userId, property.propertyId(), property.roomTypes().get(0).roomTypeId(), checkIn, checkIn.plusDays(1)
+        );
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+
+        Future<Integer> status1 = pool.submit(() -> submitConcurrentPayment(booking.bookingId(), "key-race-1", ready, start));
+        Future<Integer> status2 = pool.submit(() -> submitConcurrentPayment(booking.bookingId(), "key-race-2", ready, start));
+
+        ready.await();
+        start.countDown();
+
+        List<Integer> statuses = List.of(status1.get(), status2.get());
+        pool.shutdown();
+
+        assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+        verify(paymentGateway, times(1)).charge(any(), any(), any());
+    }
+
+    @Test
     void validationAndDomainErrorsReturnStandardErrorResponse() throws Exception {
         mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -236,6 +273,25 @@ class HotelBookingE2EIntegrationTest {
         ready.countDown();
         start.await();
         return mockMvc.perform(post("/api/bookings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+    }
+
+    private int submitConcurrentPayment(
+            String bookingId,
+            String idempotencyKey,
+            CountDownLatch ready,
+            CountDownLatch start
+    ) throws Exception {
+        String json = jsonMapper.writeValueAsString(
+                new PaymentRequest("UPI", idempotencyKey, Map.of("upiId", "aarav@okaxis"))
+        );
+        ready.countDown();
+        start.await();
+        return mockMvc.perform(post("/api/bookings/" + bookingId + "/payments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andReturn()

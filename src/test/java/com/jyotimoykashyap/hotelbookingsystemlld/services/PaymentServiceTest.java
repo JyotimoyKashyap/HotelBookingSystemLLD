@@ -36,6 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -92,15 +93,11 @@ class PaymentServiceTest {
         Booking booking = pendingBooking("bkg_9001", "16500.00");
         when(paymentRepository.findByIdempotencyKey("pay-req-1")).thenReturn(Optional.empty());
         when(bookingRepository.findById("bkg_9001")).thenReturn(Optional.of(booking));
+        when(bookingRepository.saveAndFlush(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        stubPaymentPersistence("pay_5001");
         when(paymentGateway.charge(eq("UPI"), eq(new BigDecimal("16500.00")), any()))
                 .thenReturn(new GatewayResult(PaymentStatus.SUCCESS, "mock_txn_8821"));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> {
-            Payment p = inv.getArgument(0);
-            ReflectionTestUtils.setField(p, "id", "pay_5001");
-            ReflectionTestUtils.setField(p, "processedAt", Instant.parse("2026-12-01T18:16:05Z"));
-            return p;
-        });
 
         PaymentResponse response = paymentService.processPayment(
                 "bkg_9001",
@@ -122,27 +119,17 @@ class PaymentServiceTest {
         Booking booking = pendingBooking("bkg_9001", "16500.00");
         when(paymentRepository.findByIdempotencyKey("pay-req-fail")).thenReturn(Optional.empty());
         when(bookingRepository.findById("bkg_9001")).thenReturn(Optional.of(booking));
+        when(bookingRepository.saveAndFlush(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        stubPaymentPersistence("pay_5002");
         when(paymentGateway.charge(eq("CARD"), eq(new BigDecimal("16500.00")), any()))
                 .thenReturn(new GatewayResult(PaymentStatus.FAILED, "mock_txn_fail"));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> {
-            Payment p = inv.getArgument(0);
-            ReflectionTestUtils.setField(p, "id", "pay_5002");
-            ReflectionTestUtils.setField(p, "processedAt", Instant.parse("2026-12-01T18:17:00Z"));
-            return p;
-        });
 
         // Simulate optimistic lock conflict on first inventory release attempt, then success
         doThrow(new OptimisticLockingFailureException("stale version"))
                 .doNothing()
                 .when(roomInventoryService)
                 .releaseRooms("rt_deluxe", LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 13), 1);
-
-        // Reset booking status back to PENDING_PAYMENT before the simulated retry attempt
-        when(bookingRepository.findById("bkg_9001")).thenAnswer(inv -> {
-            booking.setStatus(BookingStatus.PENDING_PAYMENT);
-            return Optional.of(booking);
-        });
 
         PaymentResponse response = paymentService.processPayment(
                 "bkg_9001",
@@ -154,6 +141,55 @@ class PaymentServiceTest {
         verify(paymentGateway, times(1)).charge(any(), any(), any());
         verify(roomInventoryService, times(2))
                 .releaseRooms("rt_deluxe", LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 13), 1);
+    }
+
+    @Test
+    void processPaymentConcurrentClaimConflictNeverCallsGatewayAndGatewayExceptionRevertsClaim() {
+        Booking booking = pendingBooking("bkg_9001", "16500.00");
+        when(paymentRepository.findByIdempotencyKey("pay-req-race")).thenReturn(Optional.empty());
+        when(bookingRepository.findById("bkg_9001")).thenReturn(Optional.of(booking));
+        when(bookingRepository.saveAndFlush(any(Booking.class)))
+                .thenThrow(new OptimisticLockingFailureException("concurrent claim"));
+
+        assertThatThrownBy(() -> paymentService.processPayment(
+                "bkg_9001",
+                new PaymentRequest("UPI", "pay-req-race", Map.of("upiId", "aarav@okaxis"))
+        )).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already being processed");
+
+        verifyNoInteractions(paymentGateway);
+
+        // Now simulate an unexpected gateway runtime error after claiming -> booking reverts to PENDING_PAYMENT
+        booking.setStatus(BookingStatus.PENDING_PAYMENT);
+        when(paymentRepository.findByIdempotencyKey("pay-req-err")).thenReturn(Optional.empty());
+        when(bookingRepository.saveAndFlush(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        stubPaymentPersistence("pay_5003");
+        when(paymentGateway.charge(eq("UPI"), eq(new BigDecimal("16500.00")), any()))
+                .thenThrow(new RuntimeException("gateway timeout"));
+
+        assertThatThrownBy(() -> paymentService.processPayment(
+                "bkg_9001",
+                new PaymentRequest("UPI", "pay-req-err", Map.of("upiId", "aarav@okaxis"))
+        )).isInstanceOf(RuntimeException.class);
+
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
+    }
+
+    private void stubPaymentPersistence(String paymentId) {
+        Map<String, Payment> store = new HashMap<>();
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> {
+            Payment p = inv.getArgument(0);
+            if (p.getId() == null) {
+                ReflectionTestUtils.setField(p, "id", paymentId);
+            }
+            if (p.getProcessedAt() == null) {
+                ReflectionTestUtils.setField(p, "processedAt", Instant.parse("2026-12-01T18:16:05Z"));
+            }
+            store.put(p.getId(), p);
+            return p;
+        });
+        when(paymentRepository.findById(paymentId)).thenAnswer(inv -> Optional.ofNullable(store.get(paymentId)));
     }
 
     @Test

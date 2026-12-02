@@ -3,7 +3,7 @@
 Source-first security review of the Hotel Booking System backend (`controllers`, `dto`, `services`, `repositories`, `entities`, and `application.properties`).
 
 - **Scope & Exclusions:** Authentication, session management, and RBAC/IDOR checks across `userId`, `ownerId`, and `bookingId` are explicitly excluded as out of scope for this LLD (see [requirements.md](requirements.md)).
-- **Status:** Guidance-mode review (`SEC-01`, `SEC-02` fixed; `SEC-06` accepted as intentional for local dev/LLD; `SEC-03`–`SEC-05` open).
+- **Status:** Guidance-mode review (`SEC-01`, `SEC-02`, `SEC-03` fixed; `SEC-06` accepted as intentional for local dev/LLD; `SEC-04`–`SEC-05` open).
 
 ---
 
@@ -13,7 +13,7 @@ Source-first security review of the Hotel Booking System backend (`controllers`,
 | :--- | :--- | :--- | :--- | :--- |
 | SEC-01 | Signed integer overflow bypasses inventory capacity check | High | Fixed | `RoomInventoryService`, `BookingService` |
 | SEC-02 | Unbounded booking date range enables row-amplification DoS | Medium | Fixed | `StayDateValidator`, `BookingService`, `SearchService`, `RoomInventoryService` |
-| SEC-03 | Concurrent payment TOCTOU race can double-charge gateway | Medium | Open | `PaymentService` |
+| SEC-03 | Concurrent payment TOCTOU race can double-charge gateway | Medium | Fixed | `PaymentService`, `Booking`, `BookingStatus` |
 | SEC-04 | Unfiltered client `details` map persisted verbatim to `payments.details_json` | Low | Open | `PaymentService` |
 | SEC-05 | Unhandled malformed JSON & `DECIMAL(12,2)` overflow produce `500` responses | Low | Open | `GlobalExceptionHandler`, `RoomTypeRequest` |
 | SEC-06 | H2 web console enabled without credentials (`/h2-console`) | Informational | Accepted (Intentional) | `application.properties` |
@@ -54,6 +54,7 @@ Source-first security review of the Hotel Booking System backend (`controllers`,
   - [PaymentService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentService.java#L92-L106): re-checks `PENDING_PAYMENT` and updates `Booking.status` only *after* `PaymentGateway.charge` has already executed.
 - **Concrete Impact:** Two concurrent requests with distinct `idempotencyKey`s both pass the pre-charge check and invoke `PaymentGateway.charge(...)`—causing a double charge at the external PSP even though the second thread subsequently fails in DB persistence with `409 Conflict`.
 - **Smallest Effective Fix:** Commit a booking/payment state lock (e.g., `PAYMENT_PROCESSING` or a `PENDING` `payments` row / `@Lock(LockModeType.PESSIMISTIC_WRITE)` on `Booking`) *before* invoking `PaymentGateway.charge(...)`, then finalize `SUCCESS`/`FAILED` in a follow-up transaction.
+  - **Resolution (Fixed):** Added `BookingStatus.PAYMENT_PROCESSING` and `@Version` on [Booking.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/Booking.java), pre-claim validation on `PaymentProcessor.validate`, and a two-phase claim-and-finalize flow in [PaymentService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentService.java) (reverting to `PENDING_PAYMENT` on unexpected gateway runtime failures). Verified with unit tests in `PaymentServiceTest` and a concurrent H2 race test in [HotelBookingE2EIntegrationTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/HotelBookingE2EIntegrationTest.java).
 
 ---
 
