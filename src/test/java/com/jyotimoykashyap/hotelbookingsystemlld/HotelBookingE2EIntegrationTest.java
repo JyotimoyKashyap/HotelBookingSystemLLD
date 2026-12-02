@@ -257,6 +257,14 @@ class HotelBookingE2EIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.path").value("/api/bookings/missing-id"));
+
+        mockMvc.perform(post("/api/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Aarav\", bad_json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Malformed JSON request or invalid field format"))
+                .andExpect(jsonPath("$.path").value("/api/users"));
     }
 
     private int submitConcurrentBooking(

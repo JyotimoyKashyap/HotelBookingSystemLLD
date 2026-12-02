@@ -68,7 +68,7 @@ public class PaymentService {
 
         PaymentProcessor processor = processorFactory.getProcessor(normalizedMethod);
         processor.validate(request.details());
-        String detailsJson = serializeDetails(request);
+        String detailsJson = jsonMapper.writeValueAsString(processor.sanitizeDetails(request.details()));
 
         ClaimResult claim = claimPaymentSlot(bookingId, idempotencyKey, normalizedMethod, detailsJson);
         if (claim.replayedResponse() != null) {
@@ -223,10 +223,6 @@ public class PaymentService {
                 payment.getGatewayReference(),
                 payment.getProcessedAt()
         );
-    }
-
-    private String serializeDetails(PaymentRequest request) {
-        return jsonMapper.writeValueAsString(request.details());
     }
 
     private record ClaimResult(String paymentId, BigDecimal amount, PaymentResponse replayedResponse) {

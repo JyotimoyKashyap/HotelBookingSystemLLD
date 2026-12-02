@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 /**
- * Shared base class handling gateway invocation and required detail field validation.
+ * Shared base class handling gateway invocation, detail validation, and safe detail redaction.
  */
 public abstract class AbstractPaymentProcessor implements PaymentProcessor {
 
@@ -25,6 +25,12 @@ public abstract class AbstractPaymentProcessor implements PaymentProcessor {
     }
 
     @Override
+    public final Map<String, Object> sanitizeDetails(Map<String, Object> details) {
+        validate(details);
+        return extractSafeDetails(details);
+    }
+
+    @Override
     public final PaymentResult process(BigDecimal amount, Map<String, Object> details) {
         validate(details);
         GatewayResult result = paymentGateway.charge(methodName(), amount, details);
@@ -32,6 +38,8 @@ public abstract class AbstractPaymentProcessor implements PaymentProcessor {
     }
 
     protected abstract void validateDetails(Map<String, Object> details);
+
+    protected abstract Map<String, Object> extractSafeDetails(Map<String, Object> details);
 
     protected String requireDetail(Map<String, Object> details, String key) {
         Object value = details.get(key);
@@ -41,5 +49,12 @@ public abstract class AbstractPaymentProcessor implements PaymentProcessor {
             );
         }
         return str.trim();
+    }
+
+    protected String maskSuffix(String value) {
+        if (value.length() <= 4) {
+            return "****";
+        }
+        return "****" + value.substring(value.length() - 4);
     }
 }

@@ -3,7 +3,7 @@
 Source-first security review of the Hotel Booking System backend (`controllers`, `dto`, `services`, `repositories`, `entities`, and `application.properties`).
 
 - **Scope & Exclusions:** Authentication, session management, and RBAC/IDOR checks across `userId`, `ownerId`, and `bookingId` are explicitly excluded as out of scope for this LLD (see [requirements.md](requirements.md)).
-- **Status:** Guidance-mode review (`SEC-01`, `SEC-02`, `SEC-03` fixed; `SEC-06` accepted as intentional for local dev/LLD; `SEC-04`–`SEC-05` open).
+- **Status:** Guidance-mode review (`SEC-01`–`SEC-05` fixed; `SEC-06` accepted as intentional for local dev/LLD).
 
 ---
 
@@ -14,8 +14,8 @@ Source-first security review of the Hotel Booking System backend (`controllers`,
 | SEC-01 | Signed integer overflow bypasses inventory capacity check | High | Fixed | `RoomInventoryService`, `BookingService` |
 | SEC-02 | Unbounded booking date range enables row-amplification DoS | Medium | Fixed | `StayDateValidator`, `BookingService`, `SearchService`, `RoomInventoryService` |
 | SEC-03 | Concurrent payment TOCTOU race can double-charge gateway | Medium | Fixed | `PaymentService`, `Booking`, `BookingStatus` |
-| SEC-04 | Unfiltered client `details` map persisted verbatim to `payments.details_json` | Low | Open | `PaymentService` |
-| SEC-05 | Unhandled malformed JSON & `DECIMAL(12,2)` overflow produce `500` responses | Low | Open | `GlobalExceptionHandler`, `RoomTypeRequest` |
+| SEC-04 | Unfiltered client `details` map persisted verbatim to `payments.details_json` | Low | Fixed | `PaymentProcessor`, `AbstractPaymentProcessor`, `PaymentService` |
+| SEC-05 | Unhandled malformed JSON & `DECIMAL(12,2)` overflow produce `500` responses | Low | Fixed | `GlobalExceptionHandler`, `RoomTypeRequest`, `BookingService` |
 | SEC-06 | H2 web console enabled without credentials (`/h2-console`) | Informational | Accepted (Intentional) | `application.properties` |
 
 ---
@@ -64,6 +64,7 @@ Source-first security review of the Hotel Booking System backend (`controllers`,
   - [PaymentService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentService.java#L77) & [PaymentService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentService.java#L168-L170): `serializeDetails(request)` writes the raw `request.details()` map directly into `TEXT` column `details_json`.
 - **Concrete Impact:** Any sensitive fields (e.g., raw card PAN/CVV mistakenly supplied by a caller alongside `cardToken`) or arbitrarily large JSON metadata are persisted unredacted in the database.
 - **Smallest Effective Fix:** Have each `PaymentProcessor` return an allowlisted, masked metadata map (e.g., `tokenPrefix`, masked `upiId`, `walletProvider`) rather than serializing the raw request map.
+  - **Resolution (Fixed):** Added `PaymentProcessor.sanitizeDetails`, `AbstractPaymentProcessor.extractSafeDetails` + `maskSuffix`, per-processor allowlisted masking in `CardPaymentProcessor`, `UpiPaymentProcessor`, and `WalletPaymentProcessor`, and updated [PaymentService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentService.java) to serialize only the sanitized map. Verified in [PaymentProcessorsTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/PaymentProcessorsTest.java) and [PaymentServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentServiceTest.java).
 
 ---
 
@@ -74,6 +75,7 @@ Source-first security review of the Hotel Booking System backend (`controllers`,
   - [RoomTypeRequest.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/dto/RoomTypeRequest.java#L18-L20): `@DecimalMin("0.01")` has no `@DecimalMax`, while [Booking.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/Booking.java#L62-L63) restricts `total_amount` to `DECIMAL(12, 2)`.
 - **Concrete Impact:** Sending malformed JSON (`{"name":`) or an oversized `basePricePerNight` / `totalAmount > 9999999999.99` triggers unhandled framework/JDBC exceptions (`500`) instead of `400 Bad Request`.
 - **Smallest Effective Fix:** Add `HttpMessageNotReadableException` handling (`400`) in `GlobalExceptionHandler` and enforce upper bounds (`@DecimalMax`) on `basePricePerNight` and computed `totalAmount`.
+  - **Resolution (Fixed):** Added `HttpMessageNotReadableException` (`400`) and `HttpRequestMethodNotSupportedException` (`405`) handlers in [GlobalExceptionHandler.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/GlobalExceptionHandler.java), added `@DecimalMax("10000000.00")` on [RoomTypeRequest.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/dto/RoomTypeRequest.java), and enforced `MAX_BOOKING_TOTAL_AMOUNT` (`9999999999.99`) in [BookingService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/BookingService.java). Verified in [BookingServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/BookingServiceTest.java) and [HotelBookingE2EIntegrationTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/HotelBookingE2EIntegrationTest.java).
 
 ---
 

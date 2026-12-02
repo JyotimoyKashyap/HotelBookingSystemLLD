@@ -20,4 +20,9 @@ public class CardPaymentProcessor extends AbstractPaymentProcessor {
     protected void validateDetails(Map<String, Object> details) {
         requireDetail(details, "cardToken");
     }
+
+    @Override
+    protected Map<String, Object> extractSafeDetails(Map<String, Object> details) {
+        return Map.of("cardToken", maskSuffix(requireDetail(details, "cardToken")));
+    }
 }

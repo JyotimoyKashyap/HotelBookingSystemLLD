@@ -21,4 +21,12 @@ public class WalletPaymentProcessor extends AbstractPaymentProcessor {
         requireDetail(details, "walletProvider");
         requireDetail(details, "walletAccountId");
     }
+
+    @Override
+    protected Map<String, Object> extractSafeDetails(Map<String, Object> details) {
+        return Map.of(
+                "walletProvider", requireDetail(details, "walletProvider"),
+                "walletAccountId", maskSuffix(requireDetail(details, "walletAccountId"))
+        );
+    }
 }

@@ -1,5 +1,6 @@
 package com.jyotimoykashyap.hotelbookingsystemlld.dto;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -17,6 +18,7 @@ public record RoomTypeRequest(
         int totalInventory,
         @NotNull(message = "basePricePerNight is required")
         @DecimalMin(value = "0.01", message = "basePricePerNight must be positive")
+        @DecimalMax(value = "10000000.00", message = "basePricePerNight cannot exceed 10000000.00")
         BigDecimal basePricePerNight,
         List<String> amenities
 ) {

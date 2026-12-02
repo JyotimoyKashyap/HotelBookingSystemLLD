@@ -39,6 +39,7 @@ import java.util.function.Supplier;
 public class BookingService {
 
     private static final int MAX_INVENTORY_RETRY_ATTEMPTS = 3;
+    private static final BigDecimal MAX_BOOKING_TOTAL_AMOUNT = new BigDecimal("9999999999.99");
 
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
@@ -122,14 +123,17 @@ public class BookingService {
                 );
             }
 
-            roomInventoryService.holdRooms(
-                    roomType, request.checkIn(), request.checkOut(), request.roomsRequested()
-            );
-
             long nights = ChronoUnit.DAYS.between(request.checkIn(), request.checkOut());
             BigDecimal totalAmount = roomType.getBasePricePerNight()
                     .multiply(BigDecimal.valueOf(nights))
                     .multiply(BigDecimal.valueOf(request.roomsRequested()));
+            if (totalAmount.compareTo(MAX_BOOKING_TOTAL_AMOUNT) > 0) {
+                throw new IllegalArgumentException("Booking totalAmount exceeds maximum supported amount");
+            }
+
+            roomInventoryService.holdRooms(
+                    roomType, request.checkIn(), request.checkOut(), request.roomsRequested()
+            );
 
             Booking booking = new Booking(
                     user,

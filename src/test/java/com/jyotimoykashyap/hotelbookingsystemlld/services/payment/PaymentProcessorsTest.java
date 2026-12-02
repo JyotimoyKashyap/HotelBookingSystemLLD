@@ -56,4 +56,31 @@ class PaymentProcessorsTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("walletAccountId");
     }
+
+    @Test
+    void sanitizeDetailsMasksValuesAndDropsExtraKeys() {
+        CardPaymentProcessor card = new CardPaymentProcessor(gateway);
+        UpiPaymentProcessor upi = new UpiPaymentProcessor(gateway);
+        WalletPaymentProcessor wallet = new WalletPaymentProcessor(gateway);
+
+        assertThat(card.sanitizeDetails(Map.of(
+                "cardToken", "tok_visa_4242",
+                "cvv", "999",
+                "rawPan", "4111111111111111"
+        ))).containsExactlyEntriesOf(Map.of("cardToken", "****4242"));
+
+        assertThat(upi.sanitizeDetails(Map.of(
+                "upiId", "aarav@okaxis",
+                "extraNote", "secret"
+        ))).containsExactlyEntriesOf(Map.of("upiId", "aa***@okaxis"));
+
+        assertThat(wallet.sanitizeDetails(Map.of(
+                "walletProvider", "PAYTM",
+                "walletAccountId", "w_987654",
+                "pin", "1234"
+        ))).containsExactlyInAnyOrderEntriesOf(Map.of(
+                "walletProvider", "PAYTM",
+                "walletAccountId", "****7654"
+        ));
+    }
 }

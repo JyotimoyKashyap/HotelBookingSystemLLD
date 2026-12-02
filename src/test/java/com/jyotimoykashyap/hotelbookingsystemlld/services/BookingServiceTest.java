@@ -206,7 +206,7 @@ class BookingServiceTest {
     void createBookingCapacityCheckDoesNotOverflowOnLargeRoomsRequested() {
         User user = user("usr_01");
         Property property = property("prop_101");
-        RoomType roomType = roomType("rt_deluxe", 3, "5000.00");
+        RoomType roomType = roomType("rt_deluxe", 3, "1.00");
 
         when(userRepository.findById("usr_01")).thenReturn(Optional.of(user));
         when(propertyRepository.findById("prop_101")).thenReturn(Optional.of(property));
@@ -254,6 +254,30 @@ class BookingServiceTest {
                 .hasMessageContaining("90 nights");
 
         verifyNoInteractions(bookingRepository, roomInventoryService);
+    }
+
+    @Test
+    void createBookingRejectsTotalAmountExceedingDecimalPrecision() {
+        User user = user("usr_01");
+        Property property = property("prop_101");
+        RoomType expensive = roomType("rt_royal", 3, "10000000.00");
+
+        when(userRepository.findById("usr_01")).thenReturn(Optional.of(user));
+        when(propertyRepository.findById("prop_101")).thenReturn(Optional.of(property));
+        when(roomTypeRepository.findByIdAndPropertyId("rt_royal", "prop_101")).thenReturn(Optional.of(expensive));
+
+        LocalDate checkIn = LocalDate.of(2026, 12, 10);
+        // 10_000_000 * 30 nights * 40 rooms = 12_000_000_000 > DECIMAL(12, 2) max 9_999_999_999.99
+        CreateBookingRequest request = new CreateBookingRequest(
+                "usr_01", "prop_101", "rt_royal", checkIn, checkIn.plusDays(30), 40,
+                List.of(new GuestDetailsDto("Aarav", "a@b.com", "123", true))
+        );
+
+        assertThatThrownBy(() -> bookingService.createBooking(request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("maximum supported amount");
+
+        verifyNoInteractions(roomInventoryService);
     }
 
     @Test

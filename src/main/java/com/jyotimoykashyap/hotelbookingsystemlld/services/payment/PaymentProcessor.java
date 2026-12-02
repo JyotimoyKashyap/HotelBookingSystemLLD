@@ -15,6 +15,10 @@ public interface PaymentProcessor {
     default void validate(Map<String, Object> details) {
     }
 
+    default Map<String, Object> sanitizeDetails(Map<String, Object> details) {
+        return Map.of();
+    }
+
     PaymentResult process(BigDecimal amount, Map<String, Object> details);
 
     record PaymentResult(

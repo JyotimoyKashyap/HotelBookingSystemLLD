@@ -101,7 +101,7 @@ class PaymentServiceTest {
 
         PaymentResponse response = paymentService.processPayment(
                 "bkg_9001",
-                new PaymentRequest("upi", "pay-req-1", Map.of("upiId", "aarav@okaxis"))
+                new PaymentRequest("upi", "pay-req-1", Map.of("upiId", "aarav@okaxis", "secretPin", "9999"))
         );
 
         assertThat(response.paymentId()).isEqualTo("pay_5001");
@@ -110,6 +110,9 @@ class PaymentServiceTest {
         assertThat(response.bookingStatus()).isEqualTo("CONFIRMED");
         assertThat(response.gatewayReference()).isEqualTo("mock_txn_8821");
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(booking.getPayments()).isEmpty();
+        verify(paymentRepository, times(2)).save(any(Payment.class));
+        assertThat(lastSavedPaymentDetailsJson).isEqualTo("{\"upiId\":\"aa***@okaxis\"}");
 
         verifyNoInteractions(roomInventoryService);
     }
@@ -176,6 +179,8 @@ class PaymentServiceTest {
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
     }
 
+    private String lastSavedPaymentDetailsJson;
+
     private void stubPaymentPersistence(String paymentId) {
         Map<String, Payment> store = new HashMap<>();
         when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> {
@@ -186,6 +191,7 @@ class PaymentServiceTest {
             if (p.getProcessedAt() == null) {
                 ReflectionTestUtils.setField(p, "processedAt", Instant.parse("2026-12-01T18:16:05Z"));
             }
+            lastSavedPaymentDetailsJson = p.getDetailsJson();
             store.put(p.getId(), p);
             return p;
         });
