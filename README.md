@@ -10,6 +10,7 @@ Backend design and implementation for a hotel booking platform built with **Java
 - **Cancellation & Policy LLD:** [docs/cancellation-lld.md](docs/cancellation-lld.md)
 - **Payment & Gateway LLD:** [docs/payment-lld.md](docs/payment-lld.md)
 - **Security Audit Notes:** [docs/security-audit.md](docs/security-audit.md)
+- **Test & Coverage Report:** [docs/coverage-report.md](docs/coverage-report.md)
 
 ## How to Build & Run
 

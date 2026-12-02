@@ -1,0 +1,112 @@
+# Test & Code Coverage Report
+
+JaCoCo coverage report generated across all **45 tests** (**12 test classes**: unit tests + H2 end-to-end integration tests) using `./gradlew clean test jacocoTestReport`.
+
+- **Generated Reports:**
+  - HTML Report: `build/reports/jacoco/test/html/index.html`
+  - XML Report: `build/reports/jacoco/test/jacocoTestReport.xml`
+- **Test Status:** 45/45 passed (`0` skipped, `0` failures, `0` errors)
+
+---
+
+## 1. Overall Coverage Summary
+
+| Metric | Coverage | Covered / Total |
+| :--- | :--- | :--- |
+| **Instructions** | **87.3%** | `3,327 / 3,813` |
+| **Lines** | **83.8%** | `757 / 903` |
+| **Branches** | **67.9%** | `144 / 212` |
+| **Methods** | **77.2%** | `250 / 324` |
+
+---
+
+## 2. Coverage by Package
+
+| Package | Line Coverage | Branch Coverage | Method Coverage |
+| :--- | :--- | :--- | :--- |
+| `services.cancellation` | **100.0%** (`15/15`) | **100.0%** (`6/6`) | **100.0%** (`5/5`) |
+| `dto` | **100.0%** (`22/22`) | — | **100.0%** (`22/22`) |
+| `exceptions` | **100.0%** (`4/4`) | — | **100.0%** (`2/2`) |
+| `services.search` | **95.5%** (`21/22`) | **76.9%** (`20/26`) | **100.0%** (`12/12`) |
+| `services.payment` | **94.3%** (`66/70`) | **70.8%** (`17/24`) | **92.6%** (`25/27`) |
+| `services` | **93.8%** (`378/403`) | **72.7%** (`93/128`) | **91.7%** (`66/72`) |
+| `controllers` | **86.5%** (`45/52`) | **33.3%** (`2/6`) | **82.1%** (`23/28`) |
+| `entities` | **65.7%** (`205/312`) | **27.3%** (`6/22`) | **61.0%** (`94/154`) |
+| `(root)` | **33.3%** (`1/3`) | — | **50.0%** (`1/2`) |
+
+---
+
+## 3. Class-Level Coverage (Services, Strategies & Controllers)
+
+### Core Services (`services`)
+| Class | Line Coverage | Branch Coverage | Method Coverage |
+| :--- | :--- | :--- | :--- |
+| [StayDateValidator.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/StayDateValidator.java) | **100.0%** (`8/8`) | **80.0%** (`8/10`) | **100.0%** (`1/1`) |
+| [PropertyService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PropertyService.java) | **97.9%** (`46/47`) | **71.4%** (`10/14`) | **100.0%** (`10/10`) |
+| [BookingService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/BookingService.java) | **96.6%** (`112/116`) | **73.7%** (`28/38`) | **81.8%** (`18/22`) |
+| [SearchService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/SearchService.java) | **95.7%** (`66/69`) | **62.5%** (`10/16`) | **100.0%** (`15/15`) |
+| [RoomInventoryService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/RoomInventoryService.java) | **94.1%** (`32/34`) | **80.0%** (`16/20`) | **100.0%** (`3/3`) |
+| [PaymentService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentService.java) | **89.1%** (`90/101`) | **65.4%** (`17/26`) | **86.7%** (`13/15`) |
+| [OwnerService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/OwnerService.java) | **84.6%** (`11/13`) | **100.0%** (`2/2`) | **100.0%** (`2/2`) |
+| [UserService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/UserService.java) | **84.6%** (`11/13`) | **100.0%** (`2/2`) | **100.0%** (`2/2`) |
+
+### Pluggable Search, Cancellation & Payment Components
+| Class | Line Coverage | Branch Coverage | Method Coverage |
+| :--- | :--- | :--- | :--- |
+| [TieredCancellationPolicy.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/cancellation/TieredCancellationPolicy.java) | **100.0%** (`14/14`) | **100.0%** (`6/6`) | **100.0%** (`4/4`) |
+| [StarRatingFilter.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/search/StarRatingFilter.java) | **100.0%** (`4/4`) | **100.0%** (`4/4`) | **100.0%** (`2/2`) |
+| [AmenitiesFilter.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/search/AmenitiesFilter.java) | **100.0%** (`9/9`) | **60.0%** (`6/10`) | **100.0%** (`4/4`) |
+| [AvailabilityFilter.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/search/AvailabilityFilter.java) | **100.0%** (`2/2`) | **100.0%** (`2/2`) | **100.0%** (`2/2`) |
+| [GuestCapacityFilter.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/search/GuestCapacityFilter.java) | **100.0%** (`2/2`) | **100.0%** (`2/2`) | **100.0%** (`2/2`) |
+| [PriceRangeFilter.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/search/PriceRangeFilter.java) | **80.0%** (`4/5`) | **75.0%** (`6/8`) | **100.0%** (`2/2`) |
+| [PaymentProcessorFactory.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/PaymentProcessorFactory.java) | **100.0%** (`13/13`) | **83.3%** (`5/6`) | **100.0%** (`3/3`) |
+| [CardPaymentProcessor.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/CardPaymentProcessor.java) | **100.0%** (`6/6`) | — | **100.0%** (`4/4`) |
+| [UpiPaymentProcessor.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/UpiPaymentProcessor.java) | **100.0%** (`13/13`) | **66.7%** (`4/6`) | **100.0%** (`4/4`) |
+| [WalletPaymentProcessor.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/WalletPaymentProcessor.java) | **100.0%** (`9/9`) | — | **100.0%** (`4/4`) |
+| [MockPaymentGateway.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/MockPaymentGateway.java) | **100.0%** (`5/5`) | **75.0%** (`3/4`) | **100.0%** (`2/2`) |
+| [AbstractPaymentProcessor.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/AbstractPaymentProcessor.java) | **90.0%** (`18/20`) | **62.5%** (`5/8`) | **100.0%** (`6/6`) |
+
+### Controllers (`controllers`)
+| Class | Line Coverage | Branch Coverage | Method Coverage |
+| :--- | :--- | :--- | :--- |
+| [SearchController.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/SearchController.java) | **100.0%** (`9/9`) | **50.0%** (`2/4`) | **100.0%** (`4/4`) |
+| [UserController.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/UserController.java) | **100.0%** (`4/4`) | — | **100.0%** (`2/2`) |
+| [OwnerController.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/OwnerController.java) | **100.0%** (`4/4`) | — | **100.0%** (`2/2`) |
+| [PropertyController.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/PropertyController.java) | **100.0%** (`4/4`) | — | **100.0%** (`2/2`) |
+| [BookingController.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/BookingController.java) | **100.0%** (`6/6`) | — | **100.0%** (`4/4`) |
+| [PaymentController.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/PaymentController.java) | **100.0%** (`4/4`) | — | **100.0%** (`2/2`) |
+| [GlobalExceptionHandler.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/GlobalExceptionHandler.java) | **66.7%** (`14/21`) | **0.0%** (`0/2`) | **58.3%** (`7/12`) |
+
+---
+
+## 4. Test Suite Inventory (45 Tests)
+
+| Test Class | Tests | Scope |
+| :--- | :--- | :--- |
+| [HotelBookingE2EIntegrationTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/HotelBookingE2EIntegrationTest.java) | 5 | Full HTTP + H2 lifecycle, idempotency, payment failure release, concurrent booking & payment races, validation/JSON error responses |
+| [HotelBookingSystemLldApplicationTests.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/HotelBookingSystemLldApplicationTests.java) | 1 | Spring Boot context & Hibernate H2 DDL boot check |
+| [BookingServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/BookingServiceTest.java) | 9 | Booking creation, multi-guest validation, capacity overflow, date bounds, optimistic lock retry, cancellation |
+| [PaymentServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentServiceTest.java) | 5 | Two-phase claim/finalize, gateway error rollback, idempotency replay/conflict, sanitized details, failure release retry |
+| [RoomInventoryServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/RoomInventoryServiceTest.java) | 5 | Per-night holds/releases, integer overflow guard, max-stay limit |
+| [TieredCancellationPolicyTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/cancellation/TieredCancellationPolicyTest.java) | 4 | Unpaid, 7+ days (100%), 1–6 days (80%), same-day (0%) refund tiers |
+| [PaymentProcessorsTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/PaymentProcessorsTest.java) | 4 | Card/UPI/Wallet validation, mock failure, `sanitizeDetails` redaction |
+| [PaymentProcessorFactoryTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/payment/PaymentProcessorFactoryTest.java) | 3 | Case-insensitive lookup, unsupported method, duplicate registration |
+| [SearchServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/SearchServiceTest.java) | 3 | Multi-filter search, bottleneck inventory projection, date/price validation |
+| [OwnerServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/OwnerServiceTest.java) | 2 | Normalization & duplicate email `409` |
+| [PropertyServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PropertyServiceTest.java) | 2 | Normalization, room type persistence, missing owner `404` |
+| [UserServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/UserServiceTest.java) | 2 | Normalization & duplicate email `409` |
+
+---
+
+## 5. Notes on Uncovered Lines
+- **`entities` (`65.7%`):** Mostly unused JPA boilerplate setters and `BaseEntity.equals`/`hashCode` branches.
+- **`GlobalExceptionHandler` (`66.7%`):** Unhit handlers for `HandlerMethodValidationException` (`@RequestParam` validation), `HttpRequestMethodNotSupportedException` (`405`), `UnsupportedOperationException` (`501`), and `MissingServletRequestParameterException`/`MethodArgumentTypeMismatchException`.
+- **`(root)` (`33.3%`):** `HotelBookingSystemLldApplication.main(...)` entry point.
+
+---
+
+## 6. How to Regenerate
+```bash
+./gradlew clean test jacocoTestReport
+```
+Then open `build/reports/jacoco/test/html/index.html` in a browser.
