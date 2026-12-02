@@ -244,9 +244,7 @@ public class BookingService {
     }
 
     private void validateBookingRequest(CreateBookingRequest request) {
-        if (request.checkIn() == null || request.checkOut() == null || !request.checkIn().isBefore(request.checkOut())) {
-            throw new IllegalArgumentException("checkOut date must be after checkIn date");
-        }
+        StayDateValidator.validateStayDates(request.checkIn(), request.checkOut(), clock);
         if (request.guests() == null || request.guests().isEmpty()) {
             throw new IllegalArgumentException("At least one guest is required");
         }

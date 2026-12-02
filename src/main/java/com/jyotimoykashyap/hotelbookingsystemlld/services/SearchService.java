@@ -14,10 +14,12 @@ import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepos
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository.RoomTypeMaxBookedProjection;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.PropertyFilter;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.RoomTypeFilter;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
@@ -31,17 +33,30 @@ public class SearchService {
     private final RoomInventoryRepository roomInventoryRepository;
     private final List<PropertyFilter> propertyFilters;
     private final List<RoomTypeFilter> roomTypeFilters;
+    private final Clock clock;
 
+    @Autowired
     public SearchService(
             PropertyRepository propertyRepository,
             RoomInventoryRepository roomInventoryRepository,
             List<PropertyFilter> propertyFilters,
             List<RoomTypeFilter> roomTypeFilters
     ) {
+        this(propertyRepository, roomInventoryRepository, propertyFilters, roomTypeFilters, Clock.systemUTC());
+    }
+
+    SearchService(
+            PropertyRepository propertyRepository,
+            RoomInventoryRepository roomInventoryRepository,
+            List<PropertyFilter> propertyFilters,
+            List<RoomTypeFilter> roomTypeFilters,
+            Clock clock
+    ) {
         this.propertyRepository = propertyRepository;
         this.roomInventoryRepository = roomInventoryRepository;
         this.propertyFilters = propertyFilters;
         this.roomTypeFilters = roomTypeFilters;
+        this.clock = clock;
     }
 
     /**
@@ -90,9 +105,7 @@ public class SearchService {
         if (criteria.query() == null || criteria.query().trim().isEmpty()) {
             throw new IllegalArgumentException("Search query 'q' is required");
         }
-        if (criteria.from() == null || criteria.to() == null || !criteria.from().isBefore(criteria.to())) {
-            throw new IllegalArgumentException("Check-out date 'to' must be after check-in date 'from'");
-        }
+        StayDateValidator.validateStayDates(criteria.from(), criteria.to(), clock);
         if (criteria.guests() < 1) {
             throw new IllegalArgumentException("guests must be at least 1");
         }

@@ -89,6 +89,18 @@ class RoomInventoryServiceTest {
     }
 
     @Test
+    void holdRoomsRejectsStayExceedingMaxNights() {
+        RoomType roomType = roomType("rt_1", 10);
+        LocalDate dec10 = LocalDate.of(2026, 12, 10);
+
+        assertThatThrownBy(() -> roomInventoryService.holdRooms(roomType, dec10, dec10.plusDays(91), 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("90 nights");
+
+        verify(roomInventoryRepository, never()).saveAll(any());
+    }
+
+    @Test
     void releaseRoomsDecrementsBookedRoomsWithoutGoingNegative() {
         RoomType roomType = roomType("rt_1", 5);
         LocalDate dec10 = LocalDate.of(2026, 12, 10);

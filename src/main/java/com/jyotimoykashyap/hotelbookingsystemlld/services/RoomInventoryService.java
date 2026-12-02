@@ -7,6 +7,7 @@ import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepos
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,14 @@ public class RoomInventoryService {
     public void holdRooms(RoomType roomType, LocalDate checkIn, LocalDate checkOut, int roomsRequested) {
         if (roomsRequested < 1) {
             throw new IllegalArgumentException("roomsRequested must be at least 1");
+        }
+        if (checkIn == null || checkOut == null || !checkIn.isBefore(checkOut)) {
+            throw new IllegalArgumentException("Check-out date must be after check-in date");
+        }
+        if (ChronoUnit.DAYS.between(checkIn, checkOut) > StayDateValidator.MAX_STAY_NIGHTS) {
+            throw new IllegalArgumentException(
+                    "Stay duration cannot exceed " + StayDateValidator.MAX_STAY_NIGHTS + " nights"
+            );
         }
         Map<LocalDate, RoomInventory> existingByDate = roomInventoryRepository
                 .findForDateRange(roomType.getId(), checkIn, checkOut)

@@ -22,7 +22,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,11 +50,13 @@ class SearchServiceTest {
 
     @BeforeEach
     void setUp() {
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-12-01T00:00:00Z"), ZoneOffset.UTC);
         searchService = new SearchService(
                 propertyRepository,
                 roomInventoryRepository,
                 List.of(new StarRatingFilter(), new AmenitiesFilter()),
-                List.of(new AvailabilityFilter(), new GuestCapacityFilter(), new PriceRangeFilter())
+                List.of(new AvailabilityFilter(), new GuestCapacityFilter(), new PriceRangeFilter()),
+                fixedClock
         );
     }
 
@@ -142,6 +147,20 @@ class SearchServiceTest {
         assertThatThrownBy(() -> searchService.search(badPrice))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("minPrice");
+
+        SearchCriteria pastDate = new SearchCriteria(
+                "hyderabad", LocalDate.of(2026, 11, 30), date, 1, null, null, null, null, Map.of()
+        );
+        assertThatThrownBy(() -> searchService.search(pastDate))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("past");
+
+        SearchCriteria tooLong = new SearchCriteria(
+                "hyderabad", date, date.plusDays(91), 1, null, null, null, null, Map.of()
+        );
+        assertThatThrownBy(() -> searchService.search(tooLong))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("90 nights");
 
         verifyNoInteractions(propertyRepository, roomInventoryRepository);
     }

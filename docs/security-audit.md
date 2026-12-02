@@ -3,7 +3,7 @@
 Source-first security review of the Hotel Booking System backend (`controllers`, `dto`, `services`, `repositories`, `entities`, and `application.properties`).
 
 - **Scope & Exclusions:** Authentication, session management, and RBAC/IDOR checks across `userId`, `ownerId`, and `bookingId` are explicitly excluded as out of scope for this LLD (see [requirements.md](requirements.md)).
-- **Status:** Guidance-mode review (`SEC-01` fixed; `SEC-06` accepted as intentional for local dev/LLD; `SEC-02`–`SEC-05` open).
+- **Status:** Guidance-mode review (`SEC-01`, `SEC-02` fixed; `SEC-06` accepted as intentional for local dev/LLD; `SEC-03`–`SEC-05` open).
 
 ---
 
@@ -12,7 +12,7 @@ Source-first security review of the Hotel Booking System backend (`controllers`,
 | ID | Finding | Severity | Status | Component |
 | :--- | :--- | :--- | :--- | :--- |
 | SEC-01 | Signed integer overflow bypasses inventory capacity check | High | Fixed | `RoomInventoryService`, `BookingService` |
-| SEC-02 | Unbounded booking date range enables row-amplification DoS | Medium | Open | `BookingService`, `RoomInventoryService` |
+| SEC-02 | Unbounded booking date range enables row-amplification DoS | Medium | Fixed | `StayDateValidator`, `BookingService`, `SearchService`, `RoomInventoryService` |
 | SEC-03 | Concurrent payment TOCTOU race can double-charge gateway | Medium | Open | `PaymentService` |
 | SEC-04 | Unfiltered client `details` map persisted verbatim to `payments.details_json` | Low | Open | `PaymentService` |
 | SEC-05 | Unhandled malformed JSON & `DECIMAL(12,2)` overflow produce `500` responses | Low | Open | `GlobalExceptionHandler`, `RoomTypeRequest` |
@@ -43,6 +43,7 @@ Source-first security review of the Hotel Booking System backend (`controllers`,
 - **Concrete Impact:** A single request with `checkIn = 2026-12-10` and `checkOut = 9999-12-31` iterates ~2.9 million days in one transaction, exhausting JVM heap/CPU/H2 storage and permanently locking inventory across centuries (compounded by unpaid `PENDING_PAYMENT` holds not expiring). Past dates (e.g., `2020-01-01`) are also accepted.
 - **Smallest Effective Fix:**
   - Reject past check-in dates (`!checkIn.isBefore(LocalDate.now(clock))`) and enforce a maximum stay length (e.g., `ChronoUnit.DAYS.between(checkIn, checkOut) <= 90`) in `BookingService.validateBookingRequest` and `SearchService.validateCriteria`.
+  - **Resolution (Fixed):** Added [StayDateValidator.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/StayDateValidator.java) (`MAX_STAY_NIGHTS = 90`, rejecting past dates), wired it into [BookingService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/BookingService.java) and [SearchService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/SearchService.java), added a 90-night guard in [RoomInventoryService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/RoomInventoryService.java), and added regression tests in `BookingServiceTest`, `SearchServiceTest`, and `RoomInventoryServiceTest`.
 
 ---
 

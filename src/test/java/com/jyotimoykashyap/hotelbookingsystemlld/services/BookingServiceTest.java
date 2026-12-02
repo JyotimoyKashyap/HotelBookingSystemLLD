@@ -234,6 +234,29 @@ class BookingServiceTest {
     }
 
     @Test
+    void createBookingRejectsPastCheckInAndExcessiveStayDuration() {
+        LocalDate pastDate = LocalDate.of(2026, 12, 4);
+        CreateBookingRequest pastRequest = new CreateBookingRequest(
+                "usr_01", "prop_101", "rt_deluxe", pastDate, pastDate.plusDays(2), 1,
+                List.of(new GuestDetailsDto("Aarav", "a@b.com", "123", true))
+        );
+        assertThatThrownBy(() -> bookingService.createBooking(pastRequest))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("past");
+
+        LocalDate future = LocalDate.of(2026, 12, 10);
+        CreateBookingRequest tooLongRequest = new CreateBookingRequest(
+                "usr_01", "prop_101", "rt_deluxe", future, future.plusDays(91), 1,
+                List.of(new GuestDetailsDto("Aarav", "a@b.com", "123", true))
+        );
+        assertThatThrownBy(() -> bookingService.createBooking(tooLongRequest))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("90 nights");
+
+        verifyNoInteractions(bookingRepository, roomInventoryService);
+    }
+
+    @Test
     void getBookingThrowsNotFoundWhenMissing() {
         when(bookingRepository.findById("missing")).thenReturn(Optional.empty());
 
