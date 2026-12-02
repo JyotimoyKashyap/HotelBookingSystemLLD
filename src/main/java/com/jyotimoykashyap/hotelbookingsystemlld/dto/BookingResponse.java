@@ -16,7 +16,6 @@ public record BookingResponse(
         int roomsBooked,
         List<GuestDetailsDto> guests,
         BigDecimal totalAmount,
-        String currency,
         Instant createdAt
 ) {
 }

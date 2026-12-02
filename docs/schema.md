@@ -84,7 +84,6 @@ erDiagram
         INT guest_count
         INT rooms_booked
         DECIMAL total_amount
-        VARCHAR currency
         VARCHAR status
         TIMESTAMP created_at
         TIMESTAMP updated_at

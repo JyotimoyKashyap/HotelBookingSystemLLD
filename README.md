@@ -36,7 +36,7 @@ Backend design and implementation for a hotel booking platform built with **Java
 
 ## Assumptions
 - **Half-Open Stay Intervals (`[checkIn, checkOut)`)**: Inventory is held for each night starting at `checkIn` up to `checkOut - 1 day`, so a guest checking out on a date frees the room for a guest checking in on that same date.
-- **Uniform Pricing & Currency**: Each room type has a flat `basePricePerNight` in `INR` (`totalAmount = basePricePerNight × nights × roomsBooked`), without dynamic/seasonal rates or taxes.
+- **Uniform Pricing**: Each room type has a flat `basePricePerNight` (`totalAmount = basePricePerNight × nights × roomsBooked`), without dynamic/seasonal rates, multi-currency conversion, or taxes.
 - **Single Room Type per Booking**: One booking targets a single `roomTypeId` with `roomsRequested >= 1`.
 - **Registered Users & Multi-Guest Snapshots**: A valid registered `user` (`POST /api/users`) is required to create a booking (full authentication/JWT is out of scope), and at least one staying guest must be provided on booking creation (`email`/`phone` are optional at the DB level for co-guests; guest count for capacity checks is derived from the `guests` list).
 - **Mocked External Services**: Payment gateway interactions are mocked in-process behind an abstraction rather than calling live third-party APIs.

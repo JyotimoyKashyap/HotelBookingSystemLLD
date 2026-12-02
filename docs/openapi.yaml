@@ -793,9 +793,6 @@ components:
           type: number
           format: double
           example: 16500.00
-        currency:
-          type: string
-          example: INR
         createdAt:
           type: string
           format: date-time
