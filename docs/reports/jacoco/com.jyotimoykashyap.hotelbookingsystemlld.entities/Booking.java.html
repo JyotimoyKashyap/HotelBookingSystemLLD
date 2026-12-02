@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Booking.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">HotelBookingSystemLLD</a> &gt; <a href="index.source.html" class="el_package">com.jyotimoykashyap.hotelbookingsystemlld.entities</a> &gt; <span class="el_source">Booking.java</span></div><h1>Booking.java</h1><pre class="source lang-java linenums">package com.jyotimoykashyap.hotelbookingsystemlld.entities;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(
+        name = &quot;bookings&quot;,
+        indexes = {
+                @Index(name = &quot;idx_bookings_user&quot;, columnList = &quot;user_id, created_at&quot;),
+                @Index(
+                        name = &quot;idx_bookings_room_status_dates&quot;,
+                        columnList = &quot;room_type_id, status, check_in, check_out&quot;
+                ),
+                @Index(name = &quot;idx_bookings_status_created&quot;, columnList = &quot;status, created_at&quot;)
+        }
+)
+public class Booking extends BaseEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;user_id&quot;, nullable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;property_id&quot;, nullable = false)
+    private Property property;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;room_type_id&quot;, nullable = false)
+    private RoomType roomType;
+
+    @Column(name = &quot;check_in&quot;, nullable = false)
+    private LocalDate checkIn;
+
+    @Column(name = &quot;check_out&quot;, nullable = false)
+    private LocalDate checkOut;
+
+    @Column(name = &quot;guest_count&quot;, nullable = false)
+    private int guestCount;
+
+    @Column(name = &quot;rooms_booked&quot;, nullable = false)
+    private int roomsBooked;
+
+    @Column(name = &quot;total_amount&quot;, nullable = false, precision = 12, scale = 2)
+    private BigDecimal totalAmount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;status&quot;, nullable = false, length = 30)
+    private BookingStatus status;
+
+    @Version
+    @Column(name = &quot;version&quot;, nullable = false)
+    private Long version;
+
+    @Column(name = &quot;created_at&quot;, nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = &quot;updated_at&quot;, nullable = false)
+    private Instant updatedAt;
+
+<span class="fc" id="L80">    @OneToMany(mappedBy = &quot;booking&quot;, cascade = CascadeType.ALL, orphanRemoval = true)</span>
+    private List&lt;BookingGuest&gt; guests = new ArrayList&lt;&gt;();
+
+<span class="fc" id="L83">    @OneToMany(mappedBy = &quot;booking&quot;)</span>
+    private List&lt;Payment&gt; payments = new ArrayList&lt;&gt;();
+
+    @OneToOne(mappedBy = &quot;booking&quot;)
+    private Cancellation cancellation;
+
+<span class="fc" id="L89">    protected Booking() {</span>
+<span class="fc" id="L90">    }</span>
+
+    public Booking(
+            User user,
+            Property property,
+            RoomType roomType,
+            LocalDate checkIn,
+            LocalDate checkOut,
+            int guestCount,
+            int roomsBooked,
+            BigDecimal totalAmount,
+            BookingStatus status
+<span class="fc" id="L102">    ) {</span>
+<span class="fc" id="L103">        this.user = user;</span>
+<span class="fc" id="L104">        this.property = property;</span>
+<span class="fc" id="L105">        this.roomType = roomType;</span>
+<span class="fc" id="L106">        this.checkIn = checkIn;</span>
+<span class="fc" id="L107">        this.checkOut = checkOut;</span>
+<span class="fc" id="L108">        this.guestCount = guestCount;</span>
+<span class="fc" id="L109">        this.roomsBooked = roomsBooked;</span>
+<span class="fc" id="L110">        this.totalAmount = totalAmount;</span>
+<span class="fc" id="L111">        this.status = status;</span>
+<span class="fc" id="L112">    }</span>
+
+    @PrePersist
+    void onCreate() {
+<span class="fc" id="L116">        Instant now = Instant.now();</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (createdAt == null) {</span>
+<span class="fc" id="L118">            createdAt = now;</span>
+        }
+<span class="fc" id="L120">        updatedAt = now;</span>
+<span class="fc" id="L121">    }</span>
+
+    @PreUpdate
+    void onUpdate() {
+<span class="fc" id="L125">        updatedAt = Instant.now();</span>
+<span class="fc" id="L126">    }</span>
+
+    public void addGuest(BookingGuest guest) {
+<span class="fc" id="L129">        guests.add(guest);</span>
+<span class="fc" id="L130">        guest.setBooking(this);</span>
+<span class="fc" id="L131">    }</span>
+
+    public User getUser() {
+<span class="fc" id="L134">        return user;</span>
+    }
+
+    public void setUser(User user) {
+<span class="nc" id="L138">        this.user = user;</span>
+<span class="nc" id="L139">    }</span>
+
+    public Property getProperty() {
+<span class="fc" id="L142">        return property;</span>
+    }
+
+    public void setProperty(Property property) {
+<span class="nc" id="L146">        this.property = property;</span>
+<span class="nc" id="L147">    }</span>
+
+    public RoomType getRoomType() {
+<span class="fc" id="L150">        return roomType;</span>
+    }
+
+    public void setRoomType(RoomType roomType) {
+<span class="nc" id="L154">        this.roomType = roomType;</span>
+<span class="nc" id="L155">    }</span>
+
+    public LocalDate getCheckIn() {
+<span class="fc" id="L158">        return checkIn;</span>
+    }
+
+    public void setCheckIn(LocalDate checkIn) {
+<span class="nc" id="L162">        this.checkIn = checkIn;</span>
+<span class="nc" id="L163">    }</span>
+
+    public LocalDate getCheckOut() {
+<span class="fc" id="L166">        return checkOut;</span>
+    }
+
+    public void setCheckOut(LocalDate checkOut) {
+<span class="nc" id="L170">        this.checkOut = checkOut;</span>
+<span class="nc" id="L171">    }</span>
+
+    public int getGuestCount() {
+<span class="nc" id="L174">        return guestCount;</span>
+    }
+
+    public void setGuestCount(int guestCount) {
+<span class="nc" id="L178">        this.guestCount = guestCount;</span>
+<span class="nc" id="L179">    }</span>
+
+    public int getRoomsBooked() {
+<span class="fc" id="L182">        return roomsBooked;</span>
+    }
+
+    public void setRoomsBooked(int roomsBooked) {
+<span class="nc" id="L186">        this.roomsBooked = roomsBooked;</span>
+<span class="nc" id="L187">    }</span>
+
+    public BigDecimal getTotalAmount() {
+<span class="fc" id="L190">        return totalAmount;</span>
+    }
+
+    public void setTotalAmount(BigDecimal totalAmount) {
+<span class="nc" id="L194">        this.totalAmount = totalAmount;</span>
+<span class="nc" id="L195">    }</span>
+
+    public BookingStatus getStatus() {
+<span class="fc" id="L198">        return status;</span>
+    }
+
+    public void setStatus(BookingStatus status) {
+<span class="fc" id="L202">        this.status = status;</span>
+<span class="fc" id="L203">    }</span>
+
+    public Instant getCreatedAt() {
+<span class="fc" id="L206">        return createdAt;</span>
+    }
+
+    public Instant getUpdatedAt() {
+<span class="nc" id="L210">        return updatedAt;</span>
+    }
+
+    public List&lt;BookingGuest&gt; getGuests() {
+<span class="fc" id="L214">        return guests;</span>
+    }
+
+    public List&lt;Payment&gt; getPayments() {
+<span class="fc" id="L218">        return payments;</span>
+    }
+
+    public Cancellation getCancellation() {
+<span class="nc" id="L222">        return cancellation;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

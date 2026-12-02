@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">HotelBookingSystemLLD</a> &gt; <a href="index.source.html" class="el_package">com.jyotimoykashyap.hotelbookingsystemlld.controllers</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.jyotimoykashyap.hotelbookingsystemlld.controllers;
+
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.ErrorResponse;
+import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ConflictException;
+import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ResourceNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import java.time.Instant;
+import java.util.stream.Collectors;
+
+@RestControllerAdvice
+<span class="fc" id="L23">public class GlobalExceptionHandler {</span>
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
+<span class="fc" id="L27">        return buildError(HttpStatus.NOT_FOUND, ex.getMessage(), request);</span>
+    }
+
+    @ExceptionHandler({ConflictException.class, IllegalStateException.class})
+    public ResponseEntity&lt;ErrorResponse&gt; handleConflict(RuntimeException ex, HttpServletRequest request) {
+<span class="fc" id="L32">        return buildError(HttpStatus.CONFLICT, ex.getMessage(), request);</span>
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
+<span class="fc" id="L37">        String message = ex.getBindingResult().getFieldErrors().stream()</span>
+<span class="fc" id="L38">                .map(error -&gt; error.getField() + &quot;: &quot; + error.getDefaultMessage())</span>
+<span class="fc" id="L39">                .collect(Collectors.joining(&quot;; &quot;));</span>
+<span class="fc" id="L40">        return buildError(HttpStatus.BAD_REQUEST, message, request);</span>
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleMethodValidation(
+            HandlerMethodValidationException ex,
+            HttpServletRequest request
+    ) {
+<span class="nc" id="L48">        String message = ex.getAllErrors().stream()</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">                .map(error -&gt; error.getDefaultMessage() != null ? error.getDefaultMessage() : error.toString())</span>
+<span class="nc" id="L50">                .collect(Collectors.joining(&quot;; &quot;));</span>
+<span class="nc" id="L51">        return buildError(HttpStatus.BAD_REQUEST, message, request);</span>
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleUnreadableBody(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request
+    ) {
+<span class="fc" id="L59">        return buildError(HttpStatus.BAD_REQUEST, &quot;Malformed JSON request or invalid field format&quot;, request);</span>
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+<span class="nc" id="L67">        return buildError(HttpStatus.METHOD_NOT_ALLOWED, ex.getMessage(), request);</span>
+    }
+
+    @ExceptionHandler({
+            IllegalArgumentException.class,
+            ConstraintViolationException.class,
+            MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class
+    })
+    public ResponseEntity&lt;ErrorResponse&gt; handleBadRequest(Exception ex, HttpServletRequest request) {
+<span class="nc" id="L77">        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request);</span>
+    }
+
+    @ExceptionHandler(UnsupportedOperationException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleNotImplemented(
+            UnsupportedOperationException ex,
+            HttpServletRequest request
+    ) {
+<span class="nc" id="L85">        return buildError(HttpStatus.NOT_IMPLEMENTED, ex.getMessage(), request);</span>
+    }
+
+    private ResponseEntity&lt;ErrorResponse&gt; buildError(
+            HttpStatus status,
+            String message,
+            HttpServletRequest request
+    ) {
+<span class="fc" id="L93">        ErrorResponse body = new ErrorResponse(</span>
+<span class="fc" id="L94">                Instant.now(),</span>
+<span class="fc" id="L95">                status.value(),</span>
+<span class="fc" id="L96">                status.getReasonPhrase(),</span>
+                message,
+<span class="fc" id="L98">                request.getRequestURI()</span>
+        );
+<span class="fc" id="L100">        return ResponseEntity.status(status).body(body);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

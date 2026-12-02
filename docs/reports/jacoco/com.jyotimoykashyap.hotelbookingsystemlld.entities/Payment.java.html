@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Payment.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">HotelBookingSystemLLD</a> &gt; <a href="index.source.html" class="el_package">com.jyotimoykashyap.hotelbookingsystemlld.entities</a> &gt; <span class="el_source">Payment.java</span></div><h1>Payment.java</h1><pre class="source lang-java linenums">package com.jyotimoykashyap.hotelbookingsystemlld.entities;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+@Entity
+@Table(
+        name = &quot;payments&quot;,
+        uniqueConstraints = {
+                @UniqueConstraint(name = &quot;uk_payments_idempotency&quot;, columnNames = &quot;idempotency_key&quot;)
+        },
+        indexes = {
+                @Index(name = &quot;idx_payments_booking_time&quot;, columnList = &quot;booking_id, processed_at&quot;)
+        }
+)
+public class Payment extends BaseEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;booking_id&quot;, nullable = false)
+    private Booking booking;
+
+    @Column(name = &quot;idempotency_key&quot;, nullable = false, length = 100)
+    private String idempotencyKey;
+
+    @Column(name = &quot;method&quot;, nullable = false, length = 30)
+    private String method;
+
+    @Column(name = &quot;amount&quot;, nullable = false, precision = 12, scale = 2)
+    private BigDecimal amount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;status&quot;, nullable = false, length = 30)
+    private PaymentStatus status;
+
+    @Column(name = &quot;gateway_reference&quot;, length = 100)
+    private String gatewayReference;
+
+    @Column(name = &quot;details_json&quot;, columnDefinition = &quot;TEXT&quot;)
+    private String detailsJson;
+
+    @Column(name = &quot;processed_at&quot;, nullable = false)
+    private Instant processedAt;
+
+<span class="fc" id="L56">    protected Payment() {</span>
+<span class="fc" id="L57">    }</span>
+
+    public Payment(
+            Booking booking,
+            String idempotencyKey,
+            String method,
+            BigDecimal amount,
+            PaymentStatus status,
+            String gatewayReference,
+            String detailsJson
+<span class="fc" id="L67">    ) {</span>
+<span class="fc" id="L68">        this.booking = booking;</span>
+<span class="fc" id="L69">        this.idempotencyKey = idempotencyKey;</span>
+<span class="fc" id="L70">        this.method = method;</span>
+<span class="fc" id="L71">        this.amount = amount;</span>
+<span class="fc" id="L72">        this.status = status;</span>
+<span class="fc" id="L73">        this.gatewayReference = gatewayReference;</span>
+<span class="fc" id="L74">        this.detailsJson = detailsJson;</span>
+<span class="fc" id="L75">    }</span>
+
+    @PrePersist
+    void onCreate() {
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (processedAt == null) {</span>
+<span class="fc" id="L80">            processedAt = Instant.now();</span>
+        }
+<span class="fc" id="L82">    }</span>
+
+    public Booking getBooking() {
+<span class="fc" id="L85">        return booking;</span>
+    }
+
+    public void setBooking(Booking booking) {
+<span class="nc" id="L89">        this.booking = booking;</span>
+<span class="nc" id="L90">    }</span>
+
+    public String getIdempotencyKey() {
+<span class="fc" id="L93">        return idempotencyKey;</span>
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+<span class="nc" id="L97">        this.idempotencyKey = idempotencyKey;</span>
+<span class="nc" id="L98">    }</span>
+
+    public String getMethod() {
+<span class="fc" id="L101">        return method;</span>
+    }
+
+    public void setMethod(String method) {
+<span class="nc" id="L105">        this.method = method;</span>
+<span class="nc" id="L106">    }</span>
+
+    public BigDecimal getAmount() {
+<span class="fc" id="L109">        return amount;</span>
+    }
+
+    public void setAmount(BigDecimal amount) {
+<span class="nc" id="L113">        this.amount = amount;</span>
+<span class="nc" id="L114">    }</span>
+
+    public PaymentStatus getStatus() {
+<span class="fc" id="L117">        return status;</span>
+    }
+
+    public void setStatus(PaymentStatus status) {
+<span class="fc" id="L121">        this.status = status;</span>
+<span class="fc" id="L122">    }</span>
+
+    public String getGatewayReference() {
+<span class="fc" id="L125">        return gatewayReference;</span>
+    }
+
+    public void setGatewayReference(String gatewayReference) {
+<span class="fc" id="L129">        this.gatewayReference = gatewayReference;</span>
+<span class="fc" id="L130">    }</span>
+
+    public String getDetailsJson() {
+<span class="fc" id="L133">        return detailsJson;</span>
+    }
+
+    public void setDetailsJson(String detailsJson) {
+<span class="nc" id="L137">        this.detailsJson = detailsJson;</span>
+<span class="nc" id="L138">    }</span>
+
+    public Instant getProcessedAt() {
+<span class="fc" id="L141">        return processedAt;</span>
+    }
+
+    public void setProcessedAt(Instant processedAt) {
+<span class="fc" id="L145">        this.processedAt = processedAt;</span>
+<span class="fc" id="L146">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

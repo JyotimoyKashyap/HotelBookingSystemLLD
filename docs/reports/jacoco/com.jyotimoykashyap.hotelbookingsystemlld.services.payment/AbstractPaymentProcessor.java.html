@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AbstractPaymentProcessor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">HotelBookingSystemLLD</a> &gt; <a href="index.source.html" class="el_package">com.jyotimoykashyap.hotelbookingsystemlld.services.payment</a> &gt; <span class="el_source">AbstractPaymentProcessor.java</span></div><h1>AbstractPaymentProcessor.java</h1><pre class="source lang-java linenums">package com.jyotimoykashyap.hotelbookingsystemlld.services.payment;
+
+import com.jyotimoykashyap.hotelbookingsystemlld.services.payment.PaymentGateway.GatewayResult;
+
+import java.math.BigDecimal;
+import java.util.Map;
+
+/**
+ * Shared base class handling gateway invocation, detail validation, and safe detail redaction.
+ */
+public abstract class AbstractPaymentProcessor implements PaymentProcessor {
+
+    private final PaymentGateway paymentGateway;
+
+<span class="fc" id="L15">    protected AbstractPaymentProcessor(PaymentGateway paymentGateway) {</span>
+<span class="fc" id="L16">        this.paymentGateway = paymentGateway;</span>
+<span class="fc" id="L17">    }</span>
+
+    @Override
+    public final void validate(Map&lt;String, Object&gt; details) {
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (details == null) {</span>
+<span class="fc" id="L22">            throw new IllegalArgumentException(&quot;Payment details are required for &quot; + methodName());</span>
+        }
+<span class="fc" id="L24">        validateDetails(details);</span>
+<span class="fc" id="L25">    }</span>
+
+    @Override
+    public final Map&lt;String, Object&gt; sanitizeDetails(Map&lt;String, Object&gt; details) {
+<span class="fc" id="L29">        validate(details);</span>
+<span class="fc" id="L30">        return extractSafeDetails(details);</span>
+    }
+
+    @Override
+    public final PaymentResult process(BigDecimal amount, Map&lt;String, Object&gt; details) {
+<span class="fc" id="L35">        validate(details);</span>
+<span class="fc" id="L36">        GatewayResult result = paymentGateway.charge(methodName(), amount, details);</span>
+<span class="fc" id="L37">        return new PaymentResult(result.status(), result.gatewayReference());</span>
+    }
+
+    protected abstract void validateDetails(Map&lt;String, Object&gt; details);
+
+    protected abstract Map&lt;String, Object&gt; extractSafeDetails(Map&lt;String, Object&gt; details);
+
+    protected String requireDetail(Map&lt;String, Object&gt; details, String key) {
+<span class="fc" id="L45">        Object value = details.get(key);</span>
+<span class="fc bfc" id="L46" title="All 4 branches covered.">        if (!(value instanceof String str) || str.trim().isEmpty()) {</span>
+<span class="fc" id="L47">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L48">                    &quot;Payment detail '&quot; + key + &quot;' is required for &quot; + methodName()</span>
+            );
+        }
+<span class="fc" id="L51">        return str.trim();</span>
+    }
+
+    protected String maskSuffix(String value) {
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (value.length() &lt;= 4) {</span>
+<span class="fc" id="L56">            return &quot;****&quot;;</span>
+        }
+<span class="fc" id="L58">        return &quot;****&quot; + value.substring(value.length() - 4);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

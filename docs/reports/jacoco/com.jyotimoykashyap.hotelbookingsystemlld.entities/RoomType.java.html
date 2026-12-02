@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RoomType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">HotelBookingSystemLLD</a> &gt; <a href="index.source.html" class="el_package">com.jyotimoykashyap.hotelbookingsystemlld.entities</a> &gt; <span class="el_source">RoomType.java</span></div><h1>RoomType.java</h1><pre class="source lang-java linenums">package com.jyotimoykashyap.hotelbookingsystemlld.entities;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(
+        name = &quot;room_types&quot;,
+        indexes = {
+                @Index(
+                        name = &quot;idx_room_types_prop_guests_price&quot;,
+                        columnList = &quot;property_id, max_guests, base_price_per_night&quot;
+                )
+        }
+)
+public class RoomType extends BaseEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;property_id&quot;, nullable = false)
+    private Property property;
+
+    @Column(name = &quot;name&quot;, nullable = false, length = 150)
+    private String name;
+
+    @Column(name = &quot;max_guests&quot;, nullable = false)
+    private int maxGuests;
+
+    @Column(name = &quot;total_inventory&quot;, nullable = false)
+    private int totalInventory;
+
+    @Column(name = &quot;base_price_per_night&quot;, nullable = false, precision = 12, scale = 2)
+    private BigDecimal basePricePerNight;
+
+<span class="fc" id="L46">    @ElementCollection</span>
+    @CollectionTable(
+            name = &quot;room_type_amenities&quot;,
+            joinColumns = @JoinColumn(name = &quot;room_type_id&quot;),
+            uniqueConstraints = @UniqueConstraint(
+                    name = &quot;uk_room_type_amenities&quot;,
+                    columnNames = {&quot;room_type_id&quot;, &quot;amenity&quot;}
+            )
+    )
+    @Column(name = &quot;amenity&quot;, nullable = false, length = 64)
+    private Set&lt;String&gt; amenities = new HashSet&lt;&gt;();
+
+<span class="fc" id="L58">    protected RoomType() {</span>
+<span class="fc" id="L59">    }</span>
+
+<span class="fc" id="L61">    public RoomType(String name, int maxGuests, int totalInventory, BigDecimal basePricePerNight) {</span>
+<span class="fc" id="L62">        this.name = name;</span>
+<span class="fc" id="L63">        this.maxGuests = maxGuests;</span>
+<span class="fc" id="L64">        this.totalInventory = totalInventory;</span>
+<span class="fc" id="L65">        this.basePricePerNight = basePricePerNight;</span>
+<span class="fc" id="L66">    }</span>
+
+    public Property getProperty() {
+<span class="nc" id="L69">        return property;</span>
+    }
+
+    public void setProperty(Property property) {
+<span class="fc" id="L73">        this.property = property;</span>
+<span class="fc" id="L74">    }</span>
+
+    public String getName() {
+<span class="fc" id="L77">        return name;</span>
+    }
+
+    public void setName(String name) {
+<span class="nc" id="L81">        this.name = name;</span>
+<span class="nc" id="L82">    }</span>
+
+    public int getMaxGuests() {
+<span class="fc" id="L85">        return maxGuests;</span>
+    }
+
+    public void setMaxGuests(int maxGuests) {
+<span class="nc" id="L89">        this.maxGuests = maxGuests;</span>
+<span class="nc" id="L90">    }</span>
+
+    public int getTotalInventory() {
+<span class="fc" id="L93">        return totalInventory;</span>
+    }
+
+    public void setTotalInventory(int totalInventory) {
+<span class="nc" id="L97">        this.totalInventory = totalInventory;</span>
+<span class="nc" id="L98">    }</span>
+
+    public BigDecimal getBasePricePerNight() {
+<span class="fc" id="L101">        return basePricePerNight;</span>
+    }
+
+    public void setBasePricePerNight(BigDecimal basePricePerNight) {
+<span class="nc" id="L105">        this.basePricePerNight = basePricePerNight;</span>
+<span class="nc" id="L106">    }</span>
+
+    public Set&lt;String&gt; getAmenities() {
+<span class="fc" id="L109">        return amenities;</span>
+    }
+
+    public void setAmenities(Set&lt;String&gt; amenities) {
+<span class="fc" id="L113">        this.amenities = amenities;</span>
+<span class="fc" id="L114">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

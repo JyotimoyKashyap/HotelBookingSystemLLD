@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PropertyService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">HotelBookingSystemLLD</a> &gt; <a href="index.source.html" class="el_package">com.jyotimoykashyap.hotelbookingsystemlld.services</a> &gt; <span class="el_source">PropertyService.java</span></div><h1>PropertyService.java</h1><pre class="source lang-java linenums">package com.jyotimoykashyap.hotelbookingsystemlld.services;
+
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.AddPropertyRequest;
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.AddPropertyResponse;
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.AddressDto;
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.RoomTypeRequest;
+import com.jyotimoykashyap.hotelbookingsystemlld.dto.RoomTypeSummaryDto;
+import com.jyotimoykashyap.hotelbookingsystemlld.entities.Address;
+import com.jyotimoykashyap.hotelbookingsystemlld.entities.Owner;
+import com.jyotimoykashyap.hotelbookingsystemlld.entities.Property;
+import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomType;
+import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ResourceNotFoundException;
+import com.jyotimoykashyap.hotelbookingsystemlld.repositories.OwnerRepository;
+import com.jyotimoykashyap.hotelbookingsystemlld.repositories.PropertyRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+public class PropertyService {
+
+    private final OwnerRepository ownerRepository;
+    private final PropertyRepository propertyRepository;
+
+<span class="fc" id="L31">    public PropertyService(OwnerRepository ownerRepository, PropertyRepository propertyRepository) {</span>
+<span class="fc" id="L32">        this.ownerRepository = ownerRepository;</span>
+<span class="fc" id="L33">        this.propertyRepository = propertyRepository;</span>
+<span class="fc" id="L34">    }</span>
+
+    /**
+     * Onboards a property and its room types under an existing owner, normalizing searchable location fields.
+     */
+    @Transactional
+    public AddPropertyResponse addProperty(String ownerId, AddPropertyRequest request) {
+<span class="fc" id="L41">        Owner owner = ownerRepository.findById(ownerId)</span>
+<span class="fc" id="L42">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Owner not found: &quot; + ownerId));</span>
+
+<span class="fc" id="L44">        Property property = new Property(</span>
+                owner,
+<span class="fc" id="L46">                request.name().trim(),</span>
+<span class="fc" id="L47">                request.starRating(),</span>
+<span class="fc" id="L48">                toAddress(request.address())</span>
+        );
+<span class="fc" id="L50">        property.setAmenities(normalizeAmenities(request.amenities()));</span>
+
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        for (RoomTypeRequest rtRequest : request.roomTypes()) {</span>
+<span class="fc" id="L53">            RoomType roomType = new RoomType(</span>
+<span class="fc" id="L54">                    rtRequest.name().trim(),</span>
+<span class="fc" id="L55">                    rtRequest.maxGuests(),</span>
+<span class="fc" id="L56">                    rtRequest.totalInventory(),</span>
+<span class="fc" id="L57">                    rtRequest.basePricePerNight()</span>
+            );
+<span class="fc" id="L59">            roomType.setAmenities(normalizeAmenities(rtRequest.amenities()));</span>
+<span class="fc" id="L60">            property.addRoomType(roomType);</span>
+<span class="fc" id="L61">        }</span>
+
+<span class="fc" id="L63">        Property saved = propertyRepository.save(property);</span>
+<span class="fc" id="L64">        List&lt;RoomTypeSummaryDto&gt; roomTypeSummaries = saved.getRoomTypes().stream()</span>
+<span class="fc" id="L65">                .map(rt -&gt; new RoomTypeSummaryDto(rt.getId(), rt.getName(), rt.getTotalInventory()))</span>
+<span class="fc" id="L66">                .toList();</span>
+
+<span class="fc" id="L68">        return new AddPropertyResponse(</span>
+<span class="fc" id="L69">                saved.getId(),</span>
+<span class="fc" id="L70">                owner.getId(),</span>
+<span class="fc" id="L71">                saved.getName(),</span>
+                roomTypeSummaries
+        );
+    }
+
+    private Address toAddress(AddressDto dto) {
+        // Store city/locality lowercase so B-tree index equality queries match without LOWER()
+<span class="fc" id="L78">        return new Address(</span>
+<span class="fc" id="L79">                dto.streetAddress().trim(),</span>
+<span class="fc" id="L80">                trimToNull(dto.landmark()),</span>
+<span class="fc" id="L81">                normalizeLowercase(dto.locality()),</span>
+<span class="fc" id="L82">                dto.city().trim().toLowerCase(Locale.ROOT),</span>
+<span class="fc" id="L83">                dto.pincode().trim()</span>
+        );
+    }
+
+    private Set&lt;String&gt; normalizeAmenities(List&lt;String&gt; amenities) {
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (amenities == null) {</span>
+<span class="fc" id="L89">            return new HashSet&lt;&gt;();</span>
+        }
+<span class="fc" id="L91">        return amenities.stream()</span>
+<span class="fc" id="L92">                .filter(Objects::nonNull)</span>
+<span class="fc" id="L93">                .map(s -&gt; s.trim().toUpperCase(Locale.ROOT))</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                .filter(s -&gt; !s.isEmpty())</span>
+<span class="fc" id="L95">                .collect(Collectors.toCollection(HashSet::new));</span>
+    }
+
+    private String normalizeLowercase(String value) {
+<span class="fc" id="L99">        String trimmed = trimToNull(value);</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        return trimmed == null ? null : trimmed.toLowerCase(Locale.ROOT);</span>
+    }
+
+    private String trimToNull(String value) {
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L105">            return null;</span>
+        }
+<span class="fc" id="L107">        String trimmed = value.trim();</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        return trimmed.isEmpty() ? null : trimmed;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

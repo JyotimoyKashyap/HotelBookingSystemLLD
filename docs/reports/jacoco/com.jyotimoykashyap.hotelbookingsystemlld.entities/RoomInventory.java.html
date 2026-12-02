@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RoomInventory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">HotelBookingSystemLLD</a> &gt; <a href="index.source.html" class="el_package">com.jyotimoykashyap.hotelbookingsystemlld.entities</a> &gt; <span class="el_source">RoomInventory.java</span></div><h1>RoomInventory.java</h1><pre class="source lang-java linenums">package com.jyotimoykashyap.hotelbookingsystemlld.entities;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
+
+import java.time.LocalDate;
+
+@Entity
+@Table(
+        name = &quot;room_inventory&quot;,
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = &quot;uk_room_inventory_type_date&quot;,
+                        columnNames = {&quot;room_type_id&quot;, &quot;stay_date&quot;}
+                )
+        }
+)
+public class RoomInventory extends BaseEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;room_type_id&quot;, nullable = false)
+    private RoomType roomType;
+
+    @Column(name = &quot;stay_date&quot;, nullable = false)
+    private LocalDate stayDate;
+
+    @Column(name = &quot;booked_rooms&quot;, nullable = false)
+    private int bookedRooms;
+
+    @Version
+    @Column(name = &quot;version&quot;, nullable = false)
+    private Long version;
+
+<span class="fc" id="L40">    protected RoomInventory() {</span>
+<span class="fc" id="L41">    }</span>
+
+<span class="fc" id="L43">    public RoomInventory(RoomType roomType, LocalDate stayDate, int bookedRooms) {</span>
+<span class="fc" id="L44">        this.roomType = roomType;</span>
+<span class="fc" id="L45">        this.stayDate = stayDate;</span>
+<span class="fc" id="L46">        this.bookedRooms = bookedRooms;</span>
+<span class="fc" id="L47">    }</span>
+
+    public RoomType getRoomType() {
+<span class="nc" id="L50">        return roomType;</span>
+    }
+
+    public void setRoomType(RoomType roomType) {
+<span class="nc" id="L54">        this.roomType = roomType;</span>
+<span class="nc" id="L55">    }</span>
+
+    public LocalDate getStayDate() {
+<span class="fc" id="L58">        return stayDate;</span>
+    }
+
+    public void setStayDate(LocalDate stayDate) {
+<span class="nc" id="L62">        this.stayDate = stayDate;</span>
+<span class="nc" id="L63">    }</span>
+
+    public int getBookedRooms() {
+<span class="fc" id="L66">        return bookedRooms;</span>
+    }
+
+    public void setBookedRooms(int bookedRooms) {
+<span class="fc" id="L70">        this.bookedRooms = bookedRooms;</span>
+<span class="fc" id="L71">    }</span>
+
+    public Long getVersion() {
+<span class="fc" id="L74">        return version;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
