@@ -203,6 +203,37 @@ class BookingServiceTest {
     }
 
     @Test
+    void createBookingCapacityCheckDoesNotOverflowOnLargeRoomsRequested() {
+        User user = user("usr_01");
+        Property property = property("prop_101");
+        RoomType roomType = roomType("rt_deluxe", 3, "5000.00");
+
+        when(userRepository.findById("usr_01")).thenReturn(Optional.of(user));
+        when(propertyRepository.findById("prop_101")).thenReturn(Optional.of(property));
+        when(roomTypeRepository.findByIdAndPropertyId("rt_deluxe", "prop_101")).thenReturn(Optional.of(roomType));
+
+        LocalDate checkIn = LocalDate.of(2026, 12, 10);
+        LocalDate checkOut = LocalDate.of(2026, 12, 11);
+        // 1_431_655_766 * 3 wraps to 2 in 32-bit int, which would falsely reject 3 guests without long math
+        int overflowRooms = 1_431_655_766;
+        doThrow(new ConflictException("Insufficient inventory"))
+                .when(roomInventoryService).holdRooms(roomType, checkIn, checkOut, overflowRooms);
+
+        CreateBookingRequest request = new CreateBookingRequest(
+                "usr_01", "prop_101", "rt_deluxe", checkIn, checkOut, overflowRooms,
+                List.of(
+                        new GuestDetailsDto("Aarav", "a@b.com", "123", true),
+                        new GuestDetailsDto("Diya", null, null, false),
+                        new GuestDetailsDto("Rohan", null, null, false)
+                )
+        );
+
+        assertThatThrownBy(() -> bookingService.createBooking(request))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Insufficient inventory");
+    }
+
+    @Test
     void getBookingThrowsNotFoundWhenMissing() {
         when(bookingRepository.findById("missing")).thenReturn(Optional.empty());
 

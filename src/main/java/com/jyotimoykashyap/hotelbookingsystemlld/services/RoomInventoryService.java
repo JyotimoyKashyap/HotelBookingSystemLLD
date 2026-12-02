@@ -27,6 +27,9 @@ public class RoomInventoryService {
      * Must be invoked inside an active transaction; optimistic lock conflicts are retried by callers.
      */
     public void holdRooms(RoomType roomType, LocalDate checkIn, LocalDate checkOut, int roomsRequested) {
+        if (roomsRequested < 1) {
+            throw new IllegalArgumentException("roomsRequested must be at least 1");
+        }
         Map<LocalDate, RoomInventory> existingByDate = roomInventoryRepository
                 .findForDateRange(roomType.getId(), checkIn, checkOut)
                 .stream()
@@ -36,14 +39,15 @@ public class RoomInventoryService {
         for (LocalDate date = checkIn; date.isBefore(checkOut); date = date.plusDays(1)) {
             RoomInventory inventory = existingByDate.get(date);
             int currentBooked = inventory != null ? inventory.getBookedRooms() : 0;
-            int updatedBooked = currentBooked + roomsRequested;
+            int remaining = roomType.getTotalInventory() - currentBooked;
 
-            if (updatedBooked > roomType.getTotalInventory()) {
+            if (roomsRequested > remaining) {
                 throw new ConflictException(
                         "Insufficient inventory for room type '" + roomType.getName() + "' on " + date
                 );
             }
 
+            int updatedBooked = Math.addExact(currentBooked, roomsRequested);
             if (inventory == null) {
                 inventory = new RoomInventory(roomType, date, updatedBooked);
             } else {

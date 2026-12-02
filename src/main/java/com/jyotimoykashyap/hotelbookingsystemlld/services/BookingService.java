@@ -114,7 +114,7 @@ public class BookingService {
                     ));
 
             int guestCount = request.guests().size();
-            int maxCapacity = request.roomsRequested() * roomType.getMaxGuests();
+            long maxCapacity = (long) request.roomsRequested() * roomType.getMaxGuests();
             if (guestCount > maxCapacity) {
                 throw new IllegalArgumentException(
                         "Requested " + request.roomsRequested() + " room(s) can accommodate at most "

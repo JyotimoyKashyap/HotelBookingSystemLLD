@@ -73,6 +73,22 @@ class RoomInventoryServiceTest {
     }
 
     @Test
+    void holdRoomsPreventsIntegerOverflowBypassWithMaxIntRoomsRequested() {
+        RoomType roomType = roomType("rt_1", 10);
+        LocalDate dec10 = LocalDate.of(2026, 12, 10);
+        LocalDate dec11 = LocalDate.of(2026, 12, 11);
+
+        RoomInventory existingDec10 = new RoomInventory(roomType, dec10, 1);
+        when(roomInventoryRepository.findForDateRange("rt_1", dec10, dec11)).thenReturn(List.of(existingDec10));
+
+        assertThatThrownBy(() -> roomInventoryService.holdRooms(roomType, dec10, dec11, Integer.MAX_VALUE))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Insufficient inventory");
+
+        verify(roomInventoryRepository, never()).saveAll(any());
+    }
+
+    @Test
     void releaseRoomsDecrementsBookedRoomsWithoutGoingNegative() {
         RoomType roomType = roomType("rt_1", 5);
         LocalDate dec10 = LocalDate.of(2026, 12, 10);
