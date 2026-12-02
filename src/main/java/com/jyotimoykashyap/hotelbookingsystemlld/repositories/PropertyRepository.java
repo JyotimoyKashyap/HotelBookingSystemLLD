@@ -14,8 +14,8 @@ public interface PropertyRepository extends JpaRepository<Property, String>, Jpa
 
     @Query("""
             SELECT DISTINCT p FROM Property p
-            WHERE LOWER(p.address.city) = LOWER(:query)
-               OR LOWER(p.address.locality) = LOWER(:query)
+            WHERE p.address.city = :query
+               OR p.address.locality = :query
             """)
-    List<Property> findByCityOrLocalityIgnoreCase(@Param("query") String query);
+    List<Property> findByCityOrLocality(@Param("query") String query);
 }
