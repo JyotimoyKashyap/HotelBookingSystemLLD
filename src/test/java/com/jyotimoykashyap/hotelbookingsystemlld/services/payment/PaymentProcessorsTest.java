@@ -82,5 +82,24 @@ class PaymentProcessorsTest {
                 "walletProvider", "PAYTM",
                 "walletAccountId", "****7654"
         ));
+
+        // Short suffixes (<= 4 chars), short UPI local parts, and boundary invalid formats
+        assertThat(card.sanitizeDetails(Map.of("cardToken", "abcd"))).containsEntry("cardToken", "****");
+        assertThat(card.sanitizeDetails(Map.of("cardToken", "abcde"))).containsEntry("cardToken", "****bcde");
+        assertThat(upi.sanitizeDetails(Map.of("upiId", "a@okaxis"))).containsEntry("upiId", "a***@okaxis");
+        assertThat(upi.sanitizeDetails(Map.of("upiId", "ab@okaxis"))).containsEntry("upiId", "a***@okaxis");
+        assertThat(upi.sanitizeDetails(Map.of("upiId", "abc@okaxis"))).containsEntry("upiId", "ab***@okaxis");
+
+        assertThatThrownBy(() -> card.sanitizeDetails(null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("required");
+        assertThatThrownBy(() -> card.sanitizeDetails(Map.of("cardToken", "   ")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> upi.validate(Map.of("upiId", "@okaxis")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> upi.validate(Map.of("upiId", "aarav@")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> upi.sanitizeDetails(Map.of("upiId", "bad-upi")))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

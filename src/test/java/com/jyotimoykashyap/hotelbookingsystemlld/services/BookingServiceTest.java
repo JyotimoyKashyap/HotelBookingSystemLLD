@@ -25,8 +25,10 @@ import com.jyotimoykashyap.hotelbookingsystemlld.services.cancellation.TieredCan
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.SimpleTransactionStatus;
@@ -281,11 +283,108 @@ class BookingServiceTest {
     }
 
     @Test
-    void getBookingThrowsNotFoundWhenMissing() {
-        when(bookingRepository.findById("missing")).thenReturn(Optional.empty());
+    void getBookingReturnsBookingDetailsAndThrowsNotFoundWhenMissing() {
+        Booking booking = confirmedBooking("bkg_9001", LocalDate.of(2026, 12, 10), "16500.00");
+        ReflectionTestUtils.setField(booking, "createdAt", Instant.parse("2026-12-05T10:00:00Z"));
+        when(bookingRepository.findById("bkg_9001")).thenReturn(Optional.of(booking));
 
+        BookingResponse found = bookingService.getBooking("bkg_9001");
+        assertThat(found.bookingId()).isEqualTo("bkg_9001");
+        assertThat(found.userId()).isEqualTo("usr_01");
+        assertThat(found.propertyId()).isEqualTo("prop_101");
+        assertThat(found.roomTypeId()).isEqualTo("rt_deluxe");
+        assertThat(found.status()).isEqualTo("CONFIRMED");
+        assertThat(found.guests()).hasSize(1);
+
+        when(bookingRepository.findById("missing")).thenReturn(Optional.empty());
         assertThatThrownBy(() -> bookingService.getBooking("missing"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void createBookingHandlesMissingEntitiesBoundaryValuesAndBlankGuestFields() {
+        LocalDate checkIn = LocalDate.of(2026, 12, 5); // exact today allowed
+        CreateBookingRequest missingUser = new CreateBookingRequest(
+                "usr_missing", "prop_101", "rt_deluxe", checkIn, checkIn.plusDays(1), 1,
+                List.of(new GuestDetailsDto("Aarav", "a@b.com", "123", true))
+        );
+        when(userRepository.findById("usr_missing")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> bookingService.createBooking(missingUser))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        User user = user("usr_01");
+        when(userRepository.findById("usr_01")).thenReturn(Optional.of(user));
+        when(propertyRepository.findById("prop_missing")).thenReturn(Optional.empty());
+        CreateBookingRequest missingProp = new CreateBookingRequest(
+                "usr_01", "prop_missing", "rt_deluxe", checkIn, checkIn.plusDays(1), 1,
+                List.of(new GuestDetailsDto("Aarav", "a@b.com", "123", true))
+        );
+        assertThatThrownBy(() -> bookingService.createBooking(missingProp))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        Property property = property("prop_101");
+        when(propertyRepository.findById("prop_101")).thenReturn(Optional.of(property));
+        when(roomTypeRepository.findByIdAndPropertyId("rt_missing", "prop_101")).thenReturn(Optional.empty());
+        CreateBookingRequest missingRt = new CreateBookingRequest(
+                "usr_01", "prop_101", "rt_missing", checkIn, checkIn.plusDays(1), 1,
+                List.of(new GuestDetailsDto("Aarav", "a@b.com", "123", true))
+        );
+        assertThatThrownBy(() -> bookingService.createBooking(missingRt))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        // Exact capacity (2 guests == 1 room * 2 maxGuests) and blank co-guest email/phone -> null
+        RoomType exactRt = roomType("rt_deluxe", 2, "5000.00");
+        when(roomTypeRepository.findByIdAndPropertyId("rt_deluxe", "prop_101")).thenReturn(Optional.of(exactRt));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        // Also verify DataIntegrityViolationException retry works on attempt 1 -> success on attempt 2
+        doThrow(new DataIntegrityViolationException("unique key"))
+                .doNothing()
+                .when(roomInventoryService).holdRooms(exactRt, checkIn, checkIn.plusDays(90), 1);
+
+        BookingResponse ok = bookingService.createBooking(new CreateBookingRequest(
+                "usr_01", "prop_101", "rt_deluxe", checkIn, checkIn.plusDays(90), 1,
+                List.of(
+                        new GuestDetailsDto(" Aarav ", "a@b.com", "123", true),
+                        new GuestDetailsDto("Diya", "   ", "   ", false)
+                )
+        ));
+        assertThat(ok.guests().get(1).email()).isNull();
+        assertThat(ok.guests().get(1).phone()).isNull();
+
+        // Primary guest with blank email -> rejected
+        CreateBookingRequest blankPrimaryEmail = new CreateBookingRequest(
+                "usr_01", "prop_101", "rt_deluxe", checkIn, checkIn.plusDays(1), 1,
+                List.of(new GuestDetailsDto("Aarav", "   ", "123", true))
+        );
+        assertThatThrownBy(() -> bookingService.createBooking(blankPrimaryEmail))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void cancelBookingHandlesMissingDuplicateCancellationAndPendingBookingWithBlankReason() {
+        when(bookingRepository.findById("missing")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> bookingService.cancelBooking("missing", null))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        Booking pending = confirmedBooking("bkg_pending", LocalDate.of(2026, 12, 10), "5000.00");
+        pending.setStatus(BookingStatus.PENDING_PAYMENT);
+        when(bookingRepository.findById("bkg_pending")).thenReturn(Optional.of(pending));
+        when(cancellationRepository.existsByBookingId("bkg_pending")).thenReturn(true);
+        assertThatThrownBy(() -> bookingService.cancelBooking("bkg_pending", null))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already cancelled");
+
+        when(cancellationRepository.existsByBookingId("bkg_pending")).thenReturn(false);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(cancellationRepository.save(any(Cancellation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CancelBookingResponse response = bookingService.cancelBooking("bkg_pending", new CancelBookingRequest("   "));
+        assertThat(response.bookingStatus()).isEqualTo("CANCELLED");
+        assertThat(response.refundPercentage()).isZero();
+
+        ArgumentCaptor<Cancellation> captor = ArgumentCaptor.forClass(Cancellation.class);
+        verify(cancellationRepository).save(captor.capture());
+        assertThat(captor.getValue().getReason()).isNull();
     }
 
     @Test

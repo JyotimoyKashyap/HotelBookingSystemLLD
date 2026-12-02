@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.SimpleTransactionStatus;
@@ -109,6 +110,7 @@ class PaymentServiceTest {
         assertThat(response.paymentStatus()).isEqualTo("SUCCESS");
         assertThat(response.bookingStatus()).isEqualTo("CONFIRMED");
         assertThat(response.gatewayReference()).isEqualTo("mock_txn_8821");
+        assertThat(response.processedAt()).isNotNull();
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
         assertThat(booking.getPayments()).isEmpty();
         verify(paymentRepository, times(2)).save(any(Payment.class));
@@ -177,9 +179,91 @@ class PaymentServiceTest {
         )).isInstanceOf(RuntimeException.class);
 
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
+        assertThat(lastSavedPaymentStatus).isEqualTo(PaymentStatus.FAILED);
+        assertThat(lastSavedProcessedAt).isNotNull();
+    }
+
+    @Test
+    void processPaymentHandlesInvalidDetailsPendingReplayAndReleaseRetryExhaustion() {
+        // Invalid details fail BEFORE touching bookingRepository
+        when(paymentRepository.findByIdempotencyKey("pay-bad")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> paymentService.processPayment(
+                "bkg_9001",
+                new PaymentRequest("UPI", "pay-bad", Map.of("upiId", "invalid"))
+        )).isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(bookingRepository, paymentGateway);
+
+        // Concurrent DataIntegrityViolationException replays winner
+        Booking booking = pendingBooking("bkg_9001", "16500.00");
+        booking.setStatus(BookingStatus.CONFIRMED);
+        Payment winner = new Payment(
+                booking, "pay-race-winner", "UPI", new BigDecimal("16500.00"),
+                PaymentStatus.SUCCESS, "mock_txn_win", "{}"
+        );
+        ReflectionTestUtils.setField(winner, "id", "pay_win");
+        ReflectionTestUtils.setField(winner, "processedAt", Instant.parse("2026-12-01T18:16:05Z"));
+
+        Booking freshPending = pendingBooking("bkg_9001", "16500.00");
+        when(paymentRepository.findByIdempotencyKey("pay-race-winner"))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(winner));
+        when(bookingRepository.findById("bkg_9001")).thenReturn(Optional.of(freshPending));
+        when(bookingRepository.saveAndFlush(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.save(any(Payment.class))).thenThrow(new DataIntegrityViolationException("dup key"));
+
+        PaymentResponse replayed = paymentService.processPayment(
+                "bkg_9001",
+                new PaymentRequest("UPI", "pay-race-winner", Map.of("upiId", "aarav@okaxis"))
+        );
+        assertThat(replayed.paymentId()).isEqualTo("pay_win");
+        verifyNoInteractions(paymentGateway);
+
+        // In-flight PENDING replay rejects with 409 Conflict
+        Payment inFlight = new Payment(
+                freshPending, "pay-inflight", "UPI", new BigDecimal("16500.00"),
+                PaymentStatus.PENDING, null, "{}"
+        );
+        when(paymentRepository.findByIdempotencyKey("pay-inflight")).thenReturn(Optional.of(inFlight));
+        assertThatThrownBy(() -> paymentService.processPayment(
+                "bkg_9001",
+                new PaymentRequest("UPI", "pay-inflight", Map.of("upiId", "aarav@okaxis"))
+        )).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("currently in progress");
+
+        // Mismatched method on same bookingId rejects with 409 Conflict
+        assertThatThrownBy(() -> paymentService.processPayment(
+                "bkg_9001",
+                new PaymentRequest("CARD", "pay-race-winner", Map.of("cardToken", "tok_1234"))
+        )).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void processPaymentThrowsConflictWhenInventoryReleaseRetriesExhausted() {
+        Booking booking = pendingBooking("bkg_9001", "16500.00");
+        when(paymentRepository.findByIdempotencyKey("pay-exhaust")).thenReturn(Optional.empty());
+        when(bookingRepository.findById("bkg_9001")).thenReturn(Optional.of(booking));
+        when(bookingRepository.saveAndFlush(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        stubPaymentPersistence("pay_5999");
+        when(paymentGateway.charge(eq("CARD"), eq(new BigDecimal("16500.00")), any()))
+                .thenReturn(new GatewayResult(PaymentStatus.FAILED, "mock_txn_fail"));
+        doThrow(new OptimisticLockingFailureException("always stale"))
+                .when(roomInventoryService)
+                .releaseRooms("rt_deluxe", LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 13), 1);
+
+        assertThatThrownBy(() -> paymentService.processPayment(
+                "bkg_9001",
+                new PaymentRequest("CARD", "pay-exhaust", Map.of("cardToken", "tok_visa_4242"))
+        )).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Concurrent inventory update conflict");
+
+        verify(roomInventoryService, times(3))
+                .releaseRooms("rt_deluxe", LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 13), 1);
     }
 
     private String lastSavedPaymentDetailsJson;
+    private PaymentStatus lastSavedPaymentStatus;
+    private Instant lastSavedProcessedAt;
 
     private void stubPaymentPersistence(String paymentId) {
         Map<String, Payment> store = new HashMap<>();
@@ -192,6 +276,8 @@ class PaymentServiceTest {
                 ReflectionTestUtils.setField(p, "processedAt", Instant.parse("2026-12-01T18:16:05Z"));
             }
             lastSavedPaymentDetailsJson = p.getDetailsJson();
+            lastSavedPaymentStatus = p.getStatus();
+            lastSavedProcessedAt = p.getProcessedAt();
             store.put(p.getId(), p);
             return p;
         });

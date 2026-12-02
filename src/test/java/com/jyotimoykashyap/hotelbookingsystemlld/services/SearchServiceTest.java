@@ -162,7 +162,49 @@ class SearchServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("90 nights");
 
+        SearchCriteria blankQuery = new SearchCriteria(
+                "   ", date, date.plusDays(1), 1, null, null, null, null, Map.of()
+        );
+        assertThatThrownBy(() -> searchService.search(blankQuery))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        SearchCriteria zeroGuests = new SearchCriteria(
+                "hyderabad", date, date.plusDays(1), 0, null, null, null, null, Map.of()
+        );
+        assertThatThrownBy(() -> searchService.search(zeroGuests))
+                .isInstanceOf(IllegalArgumentException.class);
+
         verifyNoInteractions(propertyRepository, roomInventoryRepository);
+    }
+
+    @Test
+    void searchReturnsEmptyWhenNoPropertiesOrNoRoomTypesMatch() {
+        Owner owner = new Owner("Leela Group", "owner@leela.example", "+91-9876543210");
+        Property noRooms = property("prop_empty", owner, "Empty", 5, Set.of());
+        LocalDate from = LocalDate.of(2026, 12, 10);
+        LocalDate to = LocalDate.of(2026, 12, 12);
+
+        when(propertyRepository.findByCityOrLocality("hyd")).thenReturn(List.of(noRooms));
+        SearchResponse noRoomsResponse = searchService.search(new SearchCriteria(
+                "hyd", from, to, 1, null, null, null, null, Map.of()
+        ));
+        assertThat(noRoomsResponse.totalResults()).isZero();
+        assertThat(noRoomsResponse.properties()).isEmpty();
+
+        // Exact 90 nights and equal min/max price allowed; sold-out property omitted
+        Property soldOut = property("prop_full", owner, "Full", 5, Set.of());
+        soldOut.addRoomType(roomType("rt_full", "King", 2, 3, "5000.00"));
+        when(propertyRepository.findByCityOrLocality("hyd")).thenReturn(List.of(soldOut));
+        when(roomInventoryRepository.findMaxBookedRoomsByRoomTypeIds(
+                eq(List.of("rt_full")), eq(from), eq(from.plusDays(90))))
+                .thenReturn(List.of(projection("rt_full", 3)));
+
+        SearchResponse soldOutResponse = searchService.search(new SearchCriteria(
+                "hyd", from, from.plusDays(90), 2,
+                new BigDecimal("5000.00"), new BigDecimal("5000.00"), 5, null, Map.of()
+        ));
+        assertThat(soldOutResponse.totalResults()).isZero();
+        assertThat(soldOutResponse.properties()).isEmpty();
     }
 
     private Property property(String id, Owner owner, String name, int starRating, Set<String> amenities) {

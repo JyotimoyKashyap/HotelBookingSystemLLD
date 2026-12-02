@@ -101,6 +101,28 @@ class RoomInventoryServiceTest {
     }
 
     @Test
+    void holdRoomsAllowsExactRemainingAndExactMaxNightsAndRejectsInvalidInputs() {
+        RoomType roomType = roomType("rt_1", 5);
+        LocalDate dec10 = LocalDate.of(2026, 12, 10);
+
+        // Exact sellout boundary (3 booked + 2 requested == 5 total)
+        RoomInventory existing = new RoomInventory(roomType, dec10, 3);
+        when(roomInventoryRepository.findForDateRange("rt_1", dec10, dec10.plusDays(1))).thenReturn(List.of(existing));
+        roomInventoryService.holdRooms(roomType, dec10, dec10.plusDays(1), 2);
+        assertThat(existing.getBookedRooms()).isEqualTo(5);
+
+        // Exact 90 nights allowed
+        when(roomInventoryRepository.findForDateRange("rt_1", dec10, dec10.plusDays(90))).thenReturn(List.of());
+        roomInventoryService.holdRooms(roomType, dec10, dec10.plusDays(90), 1);
+
+        // Invalid roomsRequested and invalid date range
+        assertThatThrownBy(() -> roomInventoryService.holdRooms(roomType, dec10, dec10.plusDays(1), 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> roomInventoryService.holdRooms(roomType, dec10, dec10, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void releaseRoomsDecrementsBookedRoomsWithoutGoingNegative() {
         RoomType roomType = roomType("rt_1", 5);
         LocalDate dec10 = LocalDate.of(2026, 12, 10);

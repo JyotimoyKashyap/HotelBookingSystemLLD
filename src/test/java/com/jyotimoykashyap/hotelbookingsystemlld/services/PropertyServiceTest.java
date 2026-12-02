@@ -103,4 +103,33 @@ class PropertyServiceTest {
 
         verify(propertyRepository, never()).save(any());
     }
+
+    @Test
+    void addPropertyHandlesBlankLandmarkAndLocalityAndEmptyAmenities() {
+        Owner owner = new Owner("Leela Group", "owner@leela.example", "+91-9876543210");
+        ReflectionTestUtils.setField(owner, "id", "own_01");
+        when(ownerRepository.findById("own_01")).thenReturn(Optional.of(owner));
+        when(propertyRepository.save(any(Property.class))).thenAnswer(inv -> {
+            Property p = inv.getArgument(0);
+            ReflectionTestUtils.setField(p, "id", "prop_102");
+            return p;
+        });
+
+        AddPropertyRequest request = new AddPropertyRequest(
+                "Hotel Leela",
+                4,
+                new AddressDto("X Marg", "   ", "   ", "Hyderabad", "500049"),
+                List.of(),
+                List.of(new RoomTypeRequest("Standard", 2, 5, new BigDecimal("3000.00"), List.of()))
+        );
+
+        propertyService.addProperty("own_01", request);
+
+        ArgumentCaptor<Property> captor = ArgumentCaptor.forClass(Property.class);
+        verify(propertyRepository).save(captor.capture());
+        Property saved = captor.getValue();
+        assertThat(saved.getAddress().getLandmark()).isNull();
+        assertThat(saved.getAddress().getLocality()).isNull();
+        assertThat(saved.getAmenities()).isEmpty();
+    }
 }

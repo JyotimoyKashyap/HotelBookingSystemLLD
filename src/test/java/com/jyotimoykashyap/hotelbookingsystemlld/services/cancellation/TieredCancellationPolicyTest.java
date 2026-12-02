@@ -44,11 +44,15 @@ class TieredCancellationPolicyTest {
     void confirmedBookingWithinSevenDaysGetsEightyPercentRefund() {
         Booking booking = booking(BookingStatus.CONFIRMED, LocalDate.of(2026, 12, 10), "16500.00");
 
-        RefundCalculation result = policy.calculateRefund(booking, LocalDate.of(2026, 12, 5));
+        RefundCalculation sixDays = policy.calculateRefund(booking, LocalDate.of(2026, 12, 4));
+        assertThat(sixDays.refundAmount()).isEqualByComparingTo("13200.00");
+        assertThat(sixDays.refundPercentage()).isEqualTo(80);
+        assertThat(sixDays.policyApplied()).isEqualTo("20_PERCENT_FEE_WITHIN_7_DAYS");
 
-        assertThat(result.refundAmount()).isEqualByComparingTo("13200.00");
-        assertThat(result.refundPercentage()).isEqualTo(80);
-        assertThat(result.policyApplied()).isEqualTo("20_PERCENT_FEE_WITHIN_7_DAYS");
+        RefundCalculation oneDay = policy.calculateRefund(booking, LocalDate.of(2026, 12, 9));
+        assertThat(oneDay.refundAmount()).isEqualByComparingTo("13200.00");
+        assertThat(oneDay.refundPercentage()).isEqualTo(80);
+        assertThat(oneDay.policyApplied()).isEqualTo("20_PERCENT_FEE_WITHIN_7_DAYS");
     }
 
     @Test
