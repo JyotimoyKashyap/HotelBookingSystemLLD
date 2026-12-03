@@ -243,7 +243,6 @@ class PaymentServiceTest {
         when(paymentRepository.findByIdempotencyKey("pay-exhaust")).thenReturn(Optional.empty());
         when(bookingRepository.findById("bkg_9001")).thenReturn(Optional.of(booking));
         when(bookingRepository.saveAndFlush(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
         stubPaymentPersistence("pay_5999");
         when(paymentGateway.charge(eq("CARD"), eq(new BigDecimal("16500.00")), any()))
                 .thenReturn(new GatewayResult(PaymentStatus.FAILED, "mock_txn_fail"));

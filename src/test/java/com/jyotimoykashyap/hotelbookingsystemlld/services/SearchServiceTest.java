@@ -9,6 +9,7 @@ import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomType;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.PropertyRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository.RoomTypeMaxBookedProjection;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.pricing.BaseFlatPricingStrategy;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.AmenitiesFilter;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.AvailabilityFilter;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.GuestCapacityFilter;
@@ -56,6 +57,7 @@ class SearchServiceTest {
                 roomInventoryRepository,
                 List.of(new StarRatingFilter(), new AmenitiesFilter()),
                 List.of(new AvailabilityFilter(), new GuestCapacityFilter(), new PriceRangeFilter()),
+                new BaseFlatPricingStrategy(),
                 fixedClock
         );
     }

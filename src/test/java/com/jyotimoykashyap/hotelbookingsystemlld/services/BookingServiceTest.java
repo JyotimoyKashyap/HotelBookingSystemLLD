@@ -22,6 +22,7 @@ import com.jyotimoykashyap.hotelbookingsystemlld.repositories.PropertyRepository
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomTypeRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.UserRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.cancellation.TieredCancellationPolicy;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.pricing.BaseFlatPricingStrategy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -89,6 +90,7 @@ class BookingServiceTest {
                 cancellationRepository,
                 roomInventoryService,
                 new TieredCancellationPolicy(),
+                new BaseFlatPricingStrategy(),
                 immediateTx,
                 fixedClock
         );
