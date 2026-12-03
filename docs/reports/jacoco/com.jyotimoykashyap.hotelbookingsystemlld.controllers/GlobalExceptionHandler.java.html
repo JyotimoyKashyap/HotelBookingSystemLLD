@@ -45,10 +45,10 @@ import java.util.stream.Collectors;
             HandlerMethodValidationException ex,
             HttpServletRequest request
     ) {
-<span class="nc" id="L48">        String message = ex.getAllErrors().stream()</span>
-<span class="nc bnc" id="L49" title="All 2 branches missed.">                .map(error -&gt; error.getDefaultMessage() != null ? error.getDefaultMessage() : error.toString())</span>
-<span class="nc" id="L50">                .collect(Collectors.joining(&quot;; &quot;));</span>
-<span class="nc" id="L51">        return buildError(HttpStatus.BAD_REQUEST, message, request);</span>
+<span class="fc" id="L48">        String message = ex.getAllErrors().stream()</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">                .map(error -&gt; error.getDefaultMessage() != null ? error.getDefaultMessage() : error.toString())</span>
+<span class="fc" id="L50">                .collect(Collectors.joining(&quot;; &quot;));</span>
+<span class="fc" id="L51">        return buildError(HttpStatus.BAD_REQUEST, message, request);</span>
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -64,7 +64,7 @@ import java.util.stream.Collectors;
             HttpRequestMethodNotSupportedException ex,
             HttpServletRequest request
     ) {
-<span class="nc" id="L67">        return buildError(HttpStatus.METHOD_NOT_ALLOWED, ex.getMessage(), request);</span>
+<span class="fc" id="L67">        return buildError(HttpStatus.METHOD_NOT_ALLOWED, ex.getMessage(), request);</span>
     }
 
     @ExceptionHandler({
@@ -74,7 +74,7 @@ import java.util.stream.Collectors;
             MethodArgumentTypeMismatchException.class
     })
     public ResponseEntity&lt;ErrorResponse&gt; handleBadRequest(Exception ex, HttpServletRequest request) {
-<span class="nc" id="L77">        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request);</span>
+<span class="fc" id="L77">        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request);</span>
     }
 
     @ExceptionHandler(UnsupportedOperationException.class)

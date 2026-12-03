@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Booking.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">HotelBookingSystemLLD</a> &gt; <a href="index.source.html" class="el_package">com.jyotimoykashyap.hotelbookingsystemlld.entities</a> &gt; <span class="el_source">Booking.java</span></div><h1>Booking.java</h1><pre class="source lang-java linenums">package com.jyotimoykashyap.hotelbookingsystemlld.entities;
 
+import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ConflictException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -77,17 +78,17 @@ public class Booking extends BaseEntity {
     @Column(name = &quot;updated_at&quot;, nullable = false)
     private Instant updatedAt;
 
-<span class="fc" id="L80">    @OneToMany(mappedBy = &quot;booking&quot;, cascade = CascadeType.ALL, orphanRemoval = true)</span>
+<span class="fc" id="L81">    @OneToMany(mappedBy = &quot;booking&quot;, cascade = CascadeType.ALL, orphanRemoval = true)</span>
     private List&lt;BookingGuest&gt; guests = new ArrayList&lt;&gt;();
 
-<span class="fc" id="L83">    @OneToMany(mappedBy = &quot;booking&quot;)</span>
+<span class="fc" id="L84">    @OneToMany(mappedBy = &quot;booking&quot;)</span>
     private List&lt;Payment&gt; payments = new ArrayList&lt;&gt;();
 
     @OneToOne(mappedBy = &quot;booking&quot;)
     private Cancellation cancellation;
 
-<span class="fc" id="L89">    protected Booking() {</span>
-<span class="fc" id="L90">    }</span>
+<span class="fc" id="L90">    protected Booking() {</span>
+<span class="fc" id="L91">    }</span>
 
     public Booking(
             User user,
@@ -99,127 +100,182 @@ public class Booking extends BaseEntity {
             int roomsBooked,
             BigDecimal totalAmount,
             BookingStatus status
-<span class="fc" id="L102">    ) {</span>
-<span class="fc" id="L103">        this.user = user;</span>
-<span class="fc" id="L104">        this.property = property;</span>
-<span class="fc" id="L105">        this.roomType = roomType;</span>
-<span class="fc" id="L106">        this.checkIn = checkIn;</span>
-<span class="fc" id="L107">        this.checkOut = checkOut;</span>
-<span class="fc" id="L108">        this.guestCount = guestCount;</span>
-<span class="fc" id="L109">        this.roomsBooked = roomsBooked;</span>
-<span class="fc" id="L110">        this.totalAmount = totalAmount;</span>
-<span class="fc" id="L111">        this.status = status;</span>
-<span class="fc" id="L112">    }</span>
+<span class="fc" id="L103">    ) {</span>
+<span class="fc" id="L104">        this.user = user;</span>
+<span class="fc" id="L105">        this.property = property;</span>
+<span class="fc" id="L106">        this.roomType = roomType;</span>
+<span class="fc" id="L107">        this.checkIn = checkIn;</span>
+<span class="fc" id="L108">        this.checkOut = checkOut;</span>
+<span class="fc" id="L109">        this.guestCount = guestCount;</span>
+<span class="fc" id="L110">        this.roomsBooked = roomsBooked;</span>
+<span class="fc" id="L111">        this.totalAmount = totalAmount;</span>
+<span class="fc" id="L112">        this.status = status;</span>
+<span class="fc" id="L113">    }</span>
 
     @PrePersist
     void onCreate() {
-<span class="fc" id="L116">        Instant now = Instant.now();</span>
-<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (createdAt == null) {</span>
-<span class="fc" id="L118">            createdAt = now;</span>
+<span class="fc" id="L117">        Instant now = Instant.now();</span>
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">        if (createdAt == null) {</span>
+<span class="fc" id="L119">            createdAt = now;</span>
         }
-<span class="fc" id="L120">        updatedAt = now;</span>
-<span class="fc" id="L121">    }</span>
+<span class="fc" id="L121">        updatedAt = now;</span>
+<span class="fc" id="L122">    }</span>
 
     @PreUpdate
     void onUpdate() {
-<span class="fc" id="L125">        updatedAt = Instant.now();</span>
-<span class="fc" id="L126">    }</span>
+<span class="fc" id="L126">        updatedAt = Instant.now();</span>
+<span class="fc" id="L127">    }</span>
 
     public void addGuest(BookingGuest guest) {
-<span class="fc" id="L129">        guests.add(guest);</span>
-<span class="fc" id="L130">        guest.setBooking(this);</span>
-<span class="fc" id="L131">    }</span>
+<span class="fc" id="L130">        guests.add(guest);</span>
+<span class="fc" id="L131">        guest.setBooking(this);</span>
+<span class="fc" id="L132">    }</span>
+
+    /**
+     * Claims the booking for payment processing from {@link BookingStatus#PENDING_PAYMENT}.
+     */
+    public void beginPaymentProcessing() {
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (status != BookingStatus.PENDING_PAYMENT) {</span>
+<span class="fc" id="L139">            throw new ConflictException(</span>
+<span class="fc" id="L140">                    &quot;Booking '&quot; + getId() + &quot;' is not payable in status &quot; + status</span>
+            );
+        }
+<span class="fc" id="L143">        status = BookingStatus.PAYMENT_PROCESSING;</span>
+<span class="fc" id="L144">    }</span>
+
+    /**
+     * Restores {@link BookingStatus#PENDING_PAYMENT} when a gateway call throws before completion.
+     */
+    public void revertPaymentProcessing() {
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (status == BookingStatus.PAYMENT_PROCESSING) {</span>
+<span class="fc" id="L151">            status = BookingStatus.PENDING_PAYMENT;</span>
+        }
+<span class="fc" id="L153">    }</span>
+
+    /**
+     * Transitions the booking out of {@link BookingStatus#PAYMENT_PROCESSING} based on gateway outcome.
+     */
+    public void completePayment(PaymentStatus paymentStatus) {
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (status != BookingStatus.PAYMENT_PROCESSING) {</span>
+<span class="fc" id="L160">            throw new ConflictException(</span>
+<span class="fc" id="L161">                    &quot;Booking '&quot; + getId() + &quot;' cannot complete payment from status &quot; + status</span>
+            );
+        }
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        status = paymentStatus == PaymentStatus.SUCCESS</span>
+<span class="fc" id="L165">                ? BookingStatus.CONFIRMED</span>
+<span class="fc" id="L166">                : BookingStatus.PAYMENT_FAILED;</span>
+<span class="fc" id="L167">    }</span>
+
+    /**
+     * Verifies the booking is in a cancellable state ({@link BookingStatus#PENDING_PAYMENT} or
+     * {@link BookingStatus#CONFIRMED}).
+     */
+    public void ensureCancellable() {
+<span class="fc bfc" id="L174" title="All 4 branches covered.">        if (status != BookingStatus.PENDING_PAYMENT &amp;&amp; status != BookingStatus.CONFIRMED) {</span>
+<span class="fc" id="L175">            throw new ConflictException(</span>
+<span class="fc" id="L176">                    &quot;Booking '&quot; + getId() + &quot;' cannot be cancelled from status &quot; + status</span>
+            );
+        }
+<span class="fc" id="L179">    }</span>
+
+    /**
+     * Transitions an unpaid or confirmed booking to {@link BookingStatus#CANCELLED}.
+     */
+    public void cancel() {
+<span class="fc" id="L185">        ensureCancellable();</span>
+<span class="fc" id="L186">        status = BookingStatus.CANCELLED;</span>
+<span class="fc" id="L187">    }</span>
 
     public User getUser() {
-<span class="fc" id="L134">        return user;</span>
+<span class="fc" id="L190">        return user;</span>
     }
 
     public void setUser(User user) {
-<span class="nc" id="L138">        this.user = user;</span>
-<span class="nc" id="L139">    }</span>
+<span class="nc" id="L194">        this.user = user;</span>
+<span class="nc" id="L195">    }</span>
 
     public Property getProperty() {
-<span class="fc" id="L142">        return property;</span>
+<span class="fc" id="L198">        return property;</span>
     }
 
     public void setProperty(Property property) {
-<span class="nc" id="L146">        this.property = property;</span>
-<span class="nc" id="L147">    }</span>
+<span class="nc" id="L202">        this.property = property;</span>
+<span class="nc" id="L203">    }</span>
 
     public RoomType getRoomType() {
-<span class="fc" id="L150">        return roomType;</span>
+<span class="fc" id="L206">        return roomType;</span>
     }
 
     public void setRoomType(RoomType roomType) {
-<span class="nc" id="L154">        this.roomType = roomType;</span>
-<span class="nc" id="L155">    }</span>
+<span class="nc" id="L210">        this.roomType = roomType;</span>
+<span class="nc" id="L211">    }</span>
 
     public LocalDate getCheckIn() {
-<span class="fc" id="L158">        return checkIn;</span>
+<span class="fc" id="L214">        return checkIn;</span>
     }
 
     public void setCheckIn(LocalDate checkIn) {
-<span class="nc" id="L162">        this.checkIn = checkIn;</span>
-<span class="nc" id="L163">    }</span>
+<span class="nc" id="L218">        this.checkIn = checkIn;</span>
+<span class="nc" id="L219">    }</span>
 
     public LocalDate getCheckOut() {
-<span class="fc" id="L166">        return checkOut;</span>
+<span class="fc" id="L222">        return checkOut;</span>
     }
 
     public void setCheckOut(LocalDate checkOut) {
-<span class="nc" id="L170">        this.checkOut = checkOut;</span>
-<span class="nc" id="L171">    }</span>
+<span class="nc" id="L226">        this.checkOut = checkOut;</span>
+<span class="nc" id="L227">    }</span>
 
     public int getGuestCount() {
-<span class="nc" id="L174">        return guestCount;</span>
+<span class="nc" id="L230">        return guestCount;</span>
     }
 
     public void setGuestCount(int guestCount) {
-<span class="nc" id="L178">        this.guestCount = guestCount;</span>
-<span class="nc" id="L179">    }</span>
+<span class="nc" id="L234">        this.guestCount = guestCount;</span>
+<span class="nc" id="L235">    }</span>
 
     public int getRoomsBooked() {
-<span class="fc" id="L182">        return roomsBooked;</span>
+<span class="fc" id="L238">        return roomsBooked;</span>
     }
 
     public void setRoomsBooked(int roomsBooked) {
-<span class="nc" id="L186">        this.roomsBooked = roomsBooked;</span>
-<span class="nc" id="L187">    }</span>
+<span class="nc" id="L242">        this.roomsBooked = roomsBooked;</span>
+<span class="nc" id="L243">    }</span>
 
     public BigDecimal getTotalAmount() {
-<span class="fc" id="L190">        return totalAmount;</span>
+<span class="fc" id="L246">        return totalAmount;</span>
     }
 
     public void setTotalAmount(BigDecimal totalAmount) {
-<span class="nc" id="L194">        this.totalAmount = totalAmount;</span>
-<span class="nc" id="L195">    }</span>
+<span class="nc" id="L250">        this.totalAmount = totalAmount;</span>
+<span class="nc" id="L251">    }</span>
 
     public BookingStatus getStatus() {
-<span class="fc" id="L198">        return status;</span>
+<span class="fc" id="L254">        return status;</span>
     }
 
     public void setStatus(BookingStatus status) {
-<span class="fc" id="L202">        this.status = status;</span>
-<span class="fc" id="L203">    }</span>
+<span class="fc" id="L258">        this.status = status;</span>
+<span class="fc" id="L259">    }</span>
 
     public Instant getCreatedAt() {
-<span class="fc" id="L206">        return createdAt;</span>
+<span class="fc" id="L262">        return createdAt;</span>
     }
 
     public Instant getUpdatedAt() {
-<span class="nc" id="L210">        return updatedAt;</span>
+<span class="nc" id="L266">        return updatedAt;</span>
     }
 
     public List&lt;BookingGuest&gt; getGuests() {
-<span class="fc" id="L214">        return guests;</span>
+<span class="fc" id="L270">        return guests;</span>
     }
 
     public List&lt;Payment&gt; getPayments() {
-<span class="fc" id="L218">        return payments;</span>
+<span class="fc" id="L274">        return payments;</span>
     }
 
     public Cancellation getCancellation() {
-<span class="nc" id="L222">        return cancellation;</span>
+<span class="nc" id="L278">        return cancellation;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

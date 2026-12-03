@@ -96,74 +96,66 @@ public class PaymentService {
 <span class="fc" id="L96">            return transactionTemplate.execute(status -&gt; {</span>
 <span class="fc" id="L97">                Booking booking = bookingRepository.findById(bookingId)</span>
 <span class="fc" id="L98">                        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Booking not found: &quot; + bookingId));</span>
-<span class="fc bfc" id="L99" title="All 2 branches covered.">                if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {</span>
-<span class="fc" id="L100">                    throw new ConflictException(</span>
-<span class="fc" id="L101">                            &quot;Booking '&quot; + bookingId + &quot;' is not payable in status &quot; + booking.getStatus()</span>
-                    );
-                }
+<span class="fc" id="L99">                booking.beginPaymentProcessing();</span>
+<span class="fc" id="L100">                bookingRepository.saveAndFlush(booking);</span>
 
-<span class="fc" id="L105">                booking.setStatus(BookingStatus.PAYMENT_PROCESSING);</span>
-<span class="fc" id="L106">                bookingRepository.saveAndFlush(booking);</span>
-
-<span class="fc" id="L108">                Payment pending = paymentRepository.save(new Payment(</span>
+<span class="fc" id="L102">                Payment pending = paymentRepository.save(new Payment(</span>
                         booking,
                         idempotencyKey,
                         normalizedMethod,
-<span class="fc" id="L112">                        booking.getTotalAmount(),</span>
+<span class="fc" id="L106">                        booking.getTotalAmount(),</span>
                         PaymentStatus.PENDING,
                         null,
                         detailsJson
                 ));
 
-<span class="fc" id="L118">                return new ClaimResult(pending.getId(), booking.getTotalAmount(), null);</span>
+<span class="fc" id="L112">                return new ClaimResult(pending.getId(), booking.getTotalAmount(), null);</span>
             });
-<span class="fc" id="L120">        } catch (DataIntegrityViolationException ex) {</span>
-<span class="fc" id="L121">            Optional&lt;Payment&gt; winner = paymentRepository.findByIdempotencyKey(idempotencyKey);</span>
-<span class="pc bpc" id="L122" title="1 of 2 branches missed.">            if (winner.isPresent()) {</span>
-<span class="fc" id="L123">                return new ClaimResult(</span>
-<span class="fc" id="L124">                        null, null, replayExistingPayment(winner.get(), bookingId, normalizedMethod)</span>
+<span class="fc" id="L114">        } catch (DataIntegrityViolationException ex) {</span>
+<span class="fc" id="L115">            Optional&lt;Payment&gt; winner = paymentRepository.findByIdempotencyKey(idempotencyKey);</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">            if (winner.isPresent()) {</span>
+<span class="fc" id="L117">                return new ClaimResult(</span>
+<span class="fc" id="L118">                        null, null, replayExistingPayment(winner.get(), bookingId, normalizedMethod)</span>
                 );
             }
-<span class="nc" id="L127">            throw new ConflictException(&quot;Concurrent payment conflict for booking '&quot; + bookingId + &quot;'&quot;);</span>
-<span class="fc" id="L128">        } catch (OptimisticLockingFailureException ex) {</span>
-<span class="fc" id="L129">            throw new ConflictException(&quot;Booking '&quot; + bookingId + &quot;' is already being processed or paid&quot;);</span>
+<span class="nc" id="L121">            throw new ConflictException(&quot;Concurrent payment conflict for booking '&quot; + bookingId + &quot;'&quot;);</span>
+<span class="fc" id="L122">        } catch (OptimisticLockingFailureException ex) {</span>
+<span class="fc" id="L123">            throw new ConflictException(&quot;Booking '&quot; + bookingId + &quot;' is already being processed or paid&quot;);</span>
         }
     }
 
     private void revertClaimOnGatewayError(String bookingId, String paymentId) {
-<span class="fc" id="L134">        transactionTemplate.executeWithoutResult(status -&gt; {</span>
-<span class="fc" id="L135">            bookingRepository.findById(bookingId).ifPresent(booking -&gt; {</span>
-<span class="pc bpc" id="L136" title="1 of 2 branches missed.">                if (booking.getStatus() == BookingStatus.PAYMENT_PROCESSING) {</span>
-<span class="fc" id="L137">                    booking.setStatus(BookingStatus.PENDING_PAYMENT);</span>
-<span class="fc" id="L138">                    bookingRepository.save(booking);</span>
+<span class="fc" id="L128">        transactionTemplate.executeWithoutResult(status -&gt; {</span>
+<span class="fc" id="L129">            bookingRepository.findById(bookingId).ifPresent(booking -&gt; {</span>
+<span class="fc" id="L130">                booking.revertPaymentProcessing();</span>
+<span class="fc" id="L131">                bookingRepository.save(booking);</span>
+<span class="fc" id="L132">            });</span>
+<span class="fc" id="L133">            paymentRepository.findById(paymentId).ifPresent(payment -&gt; {</span>
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">                if (payment.getStatus() == PaymentStatus.PENDING) {</span>
+<span class="fc" id="L135">                    payment.setStatus(PaymentStatus.FAILED);</span>
+<span class="fc" id="L136">                    payment.setProcessedAt(Instant.now());</span>
+<span class="fc" id="L137">                    paymentRepository.save(payment);</span>
                 }
-<span class="fc" id="L140">            });</span>
-<span class="fc" id="L141">            paymentRepository.findById(paymentId).ifPresent(payment -&gt; {</span>
-<span class="pc bpc" id="L142" title="1 of 2 branches missed.">                if (payment.getStatus() == PaymentStatus.PENDING) {</span>
-<span class="fc" id="L143">                    payment.setStatus(PaymentStatus.FAILED);</span>
-<span class="fc" id="L144">                    payment.setProcessedAt(Instant.now());</span>
-<span class="fc" id="L145">                    paymentRepository.save(payment);</span>
-                }
-<span class="fc" id="L147">            });</span>
-<span class="fc" id="L148">        });</span>
-<span class="fc" id="L149">    }</span>
+<span class="fc" id="L139">            });</span>
+<span class="fc" id="L140">        });</span>
+<span class="fc" id="L141">    }</span>
 
     private PaymentResponse finalizePaymentOutcome(
             String bookingId,
             String paymentId,
             PaymentResult result
     ) {
-<span class="fc bfc" id="L156" title="All 2 branches covered.">        for (int attempt = 1; attempt &lt; MAX_INVENTORY_RELEASE_RETRIES; attempt++) {</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        for (int attempt = 1; attempt &lt; MAX_INVENTORY_RELEASE_RETRIES; attempt++) {</span>
             try {
-<span class="fc" id="L158">                return executeFinalizeTransaction(bookingId, paymentId, result);</span>
-<span class="fc" id="L159">            } catch (OptimisticLockingFailureException ignored) {</span>
+<span class="fc" id="L150">                return executeFinalizeTransaction(bookingId, paymentId, result);</span>
+<span class="fc" id="L151">            } catch (OptimisticLockingFailureException ignored) {</span>
                 // Retry inventory release in a fresh transaction
             }
         }
         try {
-<span class="nc" id="L164">            return executeFinalizeTransaction(bookingId, paymentId, result);</span>
-<span class="fc" id="L165">        } catch (OptimisticLockingFailureException ex) {</span>
-<span class="fc" id="L166">            throw new ConflictException(&quot;Concurrent inventory update conflict during payment release&quot;);</span>
+<span class="nc" id="L156">            return executeFinalizeTransaction(bookingId, paymentId, result);</span>
+<span class="fc" id="L157">        } catch (OptimisticLockingFailureException ex) {</span>
+<span class="fc" id="L158">            throw new ConflictException(&quot;Concurrent inventory update conflict during payment release&quot;);</span>
         }
     }
 
@@ -172,34 +164,30 @@ public class PaymentService {
             String paymentId,
             PaymentResult result
     ) {
-<span class="fc" id="L175">        return transactionTemplate.execute(status -&gt; {</span>
-<span class="fc" id="L176">            Booking booking = bookingRepository.findById(bookingId)</span>
-<span class="pc" id="L177">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Booking not found: &quot; + bookingId));</span>
-<span class="fc" id="L178">            Payment payment = paymentRepository.findById(paymentId)</span>
-<span class="pc" id="L179">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Payment not found: &quot; + paymentId));</span>
+<span class="fc" id="L167">        return transactionTemplate.execute(status -&gt; {</span>
+<span class="fc" id="L168">            Booking booking = bookingRepository.findById(bookingId)</span>
+<span class="pc" id="L169">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Booking not found: &quot; + bookingId));</span>
+<span class="fc" id="L170">            Payment payment = paymentRepository.findById(paymentId)</span>
+<span class="pc" id="L171">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Payment not found: &quot; + paymentId));</span>
 
-<span class="fc bfc" id="L181" title="All 2 branches covered.">            BookingStatus nextStatus = result.status() == PaymentStatus.SUCCESS</span>
-<span class="fc" id="L182">                    ? BookingStatus.CONFIRMED</span>
-<span class="fc" id="L183">                    : BookingStatus.PAYMENT_FAILED;</span>
-
-<span class="fc" id="L185">            booking.setStatus(nextStatus);</span>
-<span class="fc" id="L186">            bookingRepository.save(booking);</span>
-
-<span class="fc" id="L188">            payment.setStatus(result.status());</span>
-<span class="fc" id="L189">            payment.setGatewayReference(result.gatewayReference());</span>
-<span class="fc" id="L190">            payment.setProcessedAt(Instant.now());</span>
-<span class="fc" id="L191">            Payment savedPayment = paymentRepository.save(payment);</span>
-
-<span class="fc bfc" id="L193" title="All 2 branches covered.">            if (nextStatus == BookingStatus.PAYMENT_FAILED) {</span>
-<span class="fc" id="L194">                roomInventoryService.releaseRooms(</span>
-<span class="fc" id="L195">                        booking.getRoomType().getId(),</span>
-<span class="fc" id="L196">                        booking.getCheckIn(),</span>
-<span class="fc" id="L197">                        booking.getCheckOut(),</span>
-<span class="fc" id="L198">                        booking.getRoomsBooked()</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">            if (result.status() != PaymentStatus.SUCCESS) {</span>
+<span class="fc" id="L174">                roomInventoryService.releaseRooms(</span>
+<span class="fc" id="L175">                        booking.getRoomType().getId(),</span>
+<span class="fc" id="L176">                        booking.getCheckIn(),</span>
+<span class="fc" id="L177">                        booking.getCheckOut(),</span>
+<span class="fc" id="L178">                        booking.getRoomsBooked()</span>
                 );
             }
 
-<span class="fc" id="L202">            return toPaymentResponse(savedPayment, nextStatus);</span>
+<span class="fc" id="L182">            booking.completePayment(result.status());</span>
+<span class="fc" id="L183">            bookingRepository.save(booking);</span>
+
+<span class="fc" id="L185">            payment.setStatus(result.status());</span>
+<span class="fc" id="L186">            payment.setGatewayReference(result.gatewayReference());</span>
+<span class="fc" id="L187">            payment.setProcessedAt(Instant.now());</span>
+<span class="fc" id="L188">            Payment savedPayment = paymentRepository.save(payment);</span>
+
+<span class="fc" id="L190">            return toPaymentResponse(savedPayment, booking.getStatus());</span>
         });
     }
 
@@ -208,34 +196,34 @@ public class PaymentService {
             String bookingId,
             String normalizedMethod
     ) {
-<span class="fc bfc" id="L211" title="All 2 branches covered.">        if (!existing.getBooking().getId().equals(bookingId)</span>
-<span class="fc bfc" id="L212" title="All 2 branches covered.">                || !existing.getMethod().equalsIgnoreCase(normalizedMethod)) {</span>
-<span class="fc" id="L213">            throw new ConflictException(</span>
-<span class="fc" id="L214">                    &quot;Idempotency key '&quot; + existing.getIdempotencyKey() + &quot;' was already used for a different payment&quot;</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        if (!existing.getBooking().getId().equals(bookingId)</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">                || !existing.getMethod().equalsIgnoreCase(normalizedMethod)) {</span>
+<span class="fc" id="L201">            throw new ConflictException(</span>
+<span class="fc" id="L202">                    &quot;Idempotency key '&quot; + existing.getIdempotencyKey() + &quot;' was already used for a different payment&quot;</span>
             );
         }
-<span class="fc bfc" id="L217" title="All 2 branches covered.">        if (existing.getStatus() == PaymentStatus.PENDING) {</span>
-<span class="fc" id="L218">            throw new ConflictException(</span>
-<span class="fc" id="L219">                    &quot;Payment with idempotency key '&quot; + existing.getIdempotencyKey() + &quot;' is currently in progress&quot;</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">        if (existing.getStatus() == PaymentStatus.PENDING) {</span>
+<span class="fc" id="L206">            throw new ConflictException(</span>
+<span class="fc" id="L207">                    &quot;Payment with idempotency key '&quot; + existing.getIdempotencyKey() + &quot;' is currently in progress&quot;</span>
             );
         }
-<span class="fc" id="L222">        return toPaymentResponse(existing, existing.getBooking().getStatus());</span>
+<span class="fc" id="L210">        return toPaymentResponse(existing, existing.getBooking().getStatus());</span>
     }
 
     private PaymentResponse toPaymentResponse(Payment payment, BookingStatus bookingStatus) {
-<span class="fc" id="L226">        return new PaymentResponse(</span>
-<span class="fc" id="L227">                payment.getId(),</span>
-<span class="fc" id="L228">                payment.getBooking().getId(),</span>
-<span class="fc" id="L229">                payment.getMethod(),</span>
-<span class="fc" id="L230">                payment.getAmount(),</span>
-<span class="fc" id="L231">                payment.getStatus().name(),</span>
-<span class="fc" id="L232">                bookingStatus.name(),</span>
-<span class="fc" id="L233">                payment.getGatewayReference(),</span>
-<span class="fc" id="L234">                payment.getProcessedAt()</span>
+<span class="fc" id="L214">        return new PaymentResponse(</span>
+<span class="fc" id="L215">                payment.getId(),</span>
+<span class="fc" id="L216">                payment.getBooking().getId(),</span>
+<span class="fc" id="L217">                payment.getMethod(),</span>
+<span class="fc" id="L218">                payment.getAmount(),</span>
+<span class="fc" id="L219">                payment.getStatus().name(),</span>
+<span class="fc" id="L220">                bookingStatus.name(),</span>
+<span class="fc" id="L221">                payment.getGatewayReference(),</span>
+<span class="fc" id="L222">                payment.getProcessedAt()</span>
         );
     }
 
-<span class="fc" id="L238">    private record ClaimResult(String paymentId, BigDecimal amount, PaymentResponse replayedResponse) {</span>
+<span class="fc" id="L226">    private record ClaimResult(String paymentId, BigDecimal amount, PaymentResponse replayedResponse) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

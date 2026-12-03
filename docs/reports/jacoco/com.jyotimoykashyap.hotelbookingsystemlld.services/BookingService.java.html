@@ -21,6 +21,7 @@ import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomTypeRepository
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.UserRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.cancellation.CancellationPolicy;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.cancellation.CancellationPolicy.RefundCalculation;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.pricing.PricingStrategy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -31,7 +32,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -48,6 +48,7 @@ public class BookingService {
     private final CancellationRepository cancellationRepository;
     private final RoomInventoryService roomInventoryService;
     private final CancellationPolicy cancellationPolicy;
+    private final PricingStrategy pricingStrategy;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
@@ -60,9 +61,10 @@ public class BookingService {
             CancellationRepository cancellationRepository,
             RoomInventoryService roomInventoryService,
             CancellationPolicy cancellationPolicy,
+            PricingStrategy pricingStrategy,
             TransactionTemplate transactionTemplate
     ) {
-<span class="fc" id="L65">        this(</span>
+<span class="fc" id="L67">        this(</span>
                 bookingRepository,
                 userRepository,
                 propertyRepository,
@@ -70,10 +72,11 @@ public class BookingService {
                 cancellationRepository,
                 roomInventoryService,
                 cancellationPolicy,
+                pricingStrategy,
                 transactionTemplate,
-<span class="fc" id="L74">                Clock.systemUTC()</span>
+<span class="fc" id="L77">                Clock.systemUTC()</span>
         );
-<span class="fc" id="L76">    }</span>
+<span class="fc" id="L79">    }</span>
 
     BookingService(
             BookingRepository bookingRepository,
@@ -83,138 +86,134 @@ public class BookingService {
             CancellationRepository cancellationRepository,
             RoomInventoryService roomInventoryService,
             CancellationPolicy cancellationPolicy,
+            PricingStrategy pricingStrategy,
             TransactionTemplate transactionTemplate,
             Clock clock
-<span class="fc" id="L88">    ) {</span>
-<span class="fc" id="L89">        this.bookingRepository = bookingRepository;</span>
-<span class="fc" id="L90">        this.userRepository = userRepository;</span>
-<span class="fc" id="L91">        this.propertyRepository = propertyRepository;</span>
-<span class="fc" id="L92">        this.roomTypeRepository = roomTypeRepository;</span>
-<span class="fc" id="L93">        this.cancellationRepository = cancellationRepository;</span>
-<span class="fc" id="L94">        this.roomInventoryService = roomInventoryService;</span>
-<span class="fc" id="L95">        this.cancellationPolicy = cancellationPolicy;</span>
-<span class="fc" id="L96">        this.transactionTemplate = transactionTemplate;</span>
-<span class="fc" id="L97">        this.clock = clock;</span>
-<span class="fc" id="L98">    }</span>
+<span class="fc" id="L92">    ) {</span>
+<span class="fc" id="L93">        this.bookingRepository = bookingRepository;</span>
+<span class="fc" id="L94">        this.userRepository = userRepository;</span>
+<span class="fc" id="L95">        this.propertyRepository = propertyRepository;</span>
+<span class="fc" id="L96">        this.roomTypeRepository = roomTypeRepository;</span>
+<span class="fc" id="L97">        this.cancellationRepository = cancellationRepository;</span>
+<span class="fc" id="L98">        this.roomInventoryService = roomInventoryService;</span>
+<span class="fc" id="L99">        this.cancellationPolicy = cancellationPolicy;</span>
+<span class="fc" id="L100">        this.pricingStrategy = pricingStrategy;</span>
+<span class="fc" id="L101">        this.transactionTemplate = transactionTemplate;</span>
+<span class="fc" id="L102">        this.clock = clock;</span>
+<span class="fc" id="L103">    }</span>
 
     /**
      * Validates booking criteria, atomically holds per-night inventory with optimistic lock retries,
      * and creates a {@code PENDING_PAYMENT} booking with its guest snapshots.
      */
     public BookingResponse createBooking(CreateBookingRequest request) {
-<span class="fc" id="L105">        validateBookingRequest(request);</span>
+<span class="fc" id="L110">        validateBookingRequest(request);</span>
 
-<span class="fc" id="L107">        return executeWithRetry(() -&gt; transactionTemplate.execute(status -&gt; {</span>
-<span class="fc" id="L108">            User user = userRepository.findById(request.userId())</span>
-<span class="fc" id="L109">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User not found: &quot; + request.userId()));</span>
-<span class="fc" id="L110">            Property property = propertyRepository.findById(request.propertyId())</span>
-<span class="fc" id="L111">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Property not found: &quot; + request.propertyId()));</span>
-<span class="fc" id="L112">            RoomType roomType = roomTypeRepository.findByIdAndPropertyId(request.roomTypeId(), property.getId())</span>
-<span class="fc" id="L113">                    .orElseThrow(() -&gt; new ResourceNotFoundException(</span>
-<span class="fc" id="L114">                            &quot;RoomType '&quot; + request.roomTypeId() + &quot;' not found for property '&quot; + property.getId() + &quot;'&quot;</span>
+<span class="fc" id="L112">        return executeWithRetry(() -&gt; transactionTemplate.execute(status -&gt; {</span>
+<span class="fc" id="L113">            User user = userRepository.findById(request.userId())</span>
+<span class="fc" id="L114">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User not found: &quot; + request.userId()));</span>
+<span class="fc" id="L115">            Property property = propertyRepository.findById(request.propertyId())</span>
+<span class="fc" id="L116">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Property not found: &quot; + request.propertyId()));</span>
+<span class="fc" id="L117">            RoomType roomType = roomTypeRepository.findByIdAndPropertyId(request.roomTypeId(), property.getId())</span>
+<span class="fc" id="L118">                    .orElseThrow(() -&gt; new ResourceNotFoundException(</span>
+<span class="fc" id="L119">                            &quot;RoomType '&quot; + request.roomTypeId() + &quot;' not found for property '&quot; + property.getId() + &quot;'&quot;</span>
                     ));
 
-<span class="fc" id="L117">            int guestCount = request.guests().size();</span>
-<span class="fc" id="L118">            long maxCapacity = (long) request.roomsRequested() * roomType.getMaxGuests();</span>
-<span class="fc bfc" id="L119" title="All 2 branches covered.">            if (guestCount &gt; maxCapacity) {</span>
-<span class="fc" id="L120">                throw new IllegalArgumentException(</span>
-<span class="fc" id="L121">                        &quot;Requested &quot; + request.roomsRequested() + &quot; room(s) can accommodate at most &quot;</span>
+<span class="fc" id="L122">            int guestCount = request.guests().size();</span>
+<span class="fc" id="L123">            long maxCapacity = (long) request.roomsRequested() * roomType.getMaxGuests();</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            if (guestCount &gt; maxCapacity) {</span>
+<span class="fc" id="L125">                throw new IllegalArgumentException(</span>
+<span class="fc" id="L126">                        &quot;Requested &quot; + request.roomsRequested() + &quot; room(s) can accommodate at most &quot;</span>
                                 + maxCapacity + &quot; guests, but &quot; + guestCount + &quot; provided&quot;
                 );
             }
 
-<span class="fc" id="L126">            long nights = ChronoUnit.DAYS.between(request.checkIn(), request.checkOut());</span>
-<span class="fc" id="L127">            BigDecimal totalAmount = roomType.getBasePricePerNight()</span>
-<span class="fc" id="L128">                    .multiply(BigDecimal.valueOf(nights))</span>
-<span class="fc" id="L129">                    .multiply(BigDecimal.valueOf(request.roomsRequested()));</span>
-<span class="fc bfc" id="L130" title="All 2 branches covered.">            if (totalAmount.compareTo(MAX_BOOKING_TOTAL_AMOUNT) &gt; 0) {</span>
-<span class="fc" id="L131">                throw new IllegalArgumentException(&quot;Booking totalAmount exceeds maximum supported amount&quot;);</span>
+<span class="fc" id="L131">            BigDecimal totalAmount = pricingStrategy.calculateTotal(</span>
+<span class="fc" id="L132">                    roomType, request.checkIn(), request.checkOut(), request.roomsRequested()</span>
+            );
+<span class="fc bfc" id="L134" title="All 2 branches covered.">            if (totalAmount.compareTo(MAX_BOOKING_TOTAL_AMOUNT) &gt; 0) {</span>
+<span class="fc" id="L135">                throw new IllegalArgumentException(&quot;Booking totalAmount exceeds maximum supported amount&quot;);</span>
             }
 
-<span class="fc" id="L134">            roomInventoryService.holdRooms(</span>
-<span class="fc" id="L135">                    roomType, request.checkIn(), request.checkOut(), request.roomsRequested()</span>
+<span class="fc" id="L138">            roomInventoryService.holdRooms(</span>
+<span class="fc" id="L139">                    roomType, request.checkIn(), request.checkOut(), request.roomsRequested()</span>
             );
 
-<span class="fc" id="L138">            Booking booking = new Booking(</span>
+<span class="fc" id="L142">            Booking booking = new Booking(</span>
                     user,
                     property,
                     roomType,
-<span class="fc" id="L142">                    request.checkIn(),</span>
-<span class="fc" id="L143">                    request.checkOut(),</span>
+<span class="fc" id="L146">                    request.checkIn(),</span>
+<span class="fc" id="L147">                    request.checkOut(),</span>
                     guestCount,
-<span class="fc" id="L145">                    request.roomsRequested(),</span>
+<span class="fc" id="L149">                    request.roomsRequested(),</span>
                     totalAmount,
                     BookingStatus.PENDING_PAYMENT
             );
-<span class="fc bfc" id="L149" title="All 2 branches covered.">            for (GuestDetailsDto guestDto : request.guests()) {</span>
-<span class="fc" id="L150">                booking.addGuest(new BookingGuest(</span>
-<span class="fc" id="L151">                        guestDto.name().trim(),</span>
-<span class="fc" id="L152">                        trimToNull(guestDto.email()),</span>
-<span class="fc" id="L153">                        trimToNull(guestDto.phone()),</span>
-<span class="fc" id="L154">                        guestDto.isPrimary()</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">            for (GuestDetailsDto guestDto : request.guests()) {</span>
+<span class="fc" id="L154">                booking.addGuest(new BookingGuest(</span>
+<span class="fc" id="L155">                        guestDto.name().trim(),</span>
+<span class="fc" id="L156">                        TextNormalizer.trimToNull(guestDto.email()),</span>
+<span class="fc" id="L157">                        TextNormalizer.trimToNull(guestDto.phone()),</span>
+<span class="fc" id="L158">                        guestDto.isPrimary()</span>
                 ));
-<span class="fc" id="L156">            }</span>
+<span class="fc" id="L160">            }</span>
 
-<span class="fc" id="L158">            Booking saved = bookingRepository.save(booking);</span>
-<span class="fc" id="L159">            return toBookingResponse(saved);</span>
+<span class="fc" id="L162">            Booking saved = bookingRepository.save(booking);</span>
+<span class="fc" id="L163">            return toBookingResponse(saved);</span>
         }));
     }
 
     @Transactional(readOnly = true)
     public BookingResponse getBooking(String bookingId) {
-<span class="fc" id="L165">        Booking booking = bookingRepository.findById(bookingId)</span>
-<span class="fc" id="L166">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Booking not found: &quot; + bookingId));</span>
-<span class="fc" id="L167">        return toBookingResponse(booking);</span>
+<span class="fc" id="L169">        Booking booking = bookingRepository.findById(bookingId)</span>
+<span class="fc" id="L170">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Booking not found: &quot; + bookingId));</span>
+<span class="fc" id="L171">        return toBookingResponse(booking);</span>
     }
 
     /**
      * Cancels an active booking, applies the pluggable refund policy, and releases held inventory.
      */
     public CancelBookingResponse cancelBooking(String bookingId, CancelBookingRequest request) {
-<span class="fc" id="L174">        return executeWithRetry(() -&gt; transactionTemplate.execute(status -&gt; {</span>
-<span class="fc" id="L175">            Booking booking = bookingRepository.findById(bookingId)</span>
-<span class="fc" id="L176">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Booking not found: &quot; + bookingId));</span>
+<span class="fc" id="L178">        return executeWithRetry(() -&gt; transactionTemplate.execute(status -&gt; {</span>
+<span class="fc" id="L179">            Booking booking = bookingRepository.findById(bookingId)</span>
+<span class="fc" id="L180">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Booking not found: &quot; + bookingId));</span>
 
-<span class="fc bfc" id="L178" title="All 2 branches covered.">            if (booking.getStatus() != BookingStatus.PENDING_PAYMENT</span>
-<span class="fc bfc" id="L179" title="All 2 branches covered.">                    &amp;&amp; booking.getStatus() != BookingStatus.CONFIRMED) {</span>
-<span class="fc" id="L180">                throw new ConflictException(</span>
-<span class="fc" id="L181">                        &quot;Booking '&quot; + bookingId + &quot;' cannot be cancelled from status &quot; + booking.getStatus()</span>
-                );
-            }
-<span class="fc bfc" id="L184" title="All 2 branches covered.">            if (cancellationRepository.existsByBookingId(bookingId)) {</span>
-<span class="fc" id="L185">                throw new ConflictException(&quot;Booking '&quot; + bookingId + &quot;' is already cancelled&quot;);</span>
+<span class="fc" id="L182">            booking.ensureCancellable();</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">            if (cancellationRepository.existsByBookingId(bookingId)) {</span>
+<span class="fc" id="L184">                throw new ConflictException(&quot;Booking '&quot; + bookingId + &quot;' is already cancelled&quot;);</span>
             }
 
-<span class="fc" id="L188">            RefundCalculation refund = cancellationPolicy.calculateRefund(booking, LocalDate.now(clock));</span>
+<span class="fc" id="L187">            RefundCalculation refund = cancellationPolicy.calculateRefund(booking, LocalDate.now(clock));</span>
 
-<span class="fc" id="L190">            roomInventoryService.releaseRooms(</span>
-<span class="fc" id="L191">                    booking.getRoomType().getId(),</span>
-<span class="fc" id="L192">                    booking.getCheckIn(),</span>
-<span class="fc" id="L193">                    booking.getCheckOut(),</span>
-<span class="fc" id="L194">                    booking.getRoomsBooked()</span>
+<span class="fc" id="L189">            roomInventoryService.releaseRooms(</span>
+<span class="fc" id="L190">                    booking.getRoomType().getId(),</span>
+<span class="fc" id="L191">                    booking.getCheckIn(),</span>
+<span class="fc" id="L192">                    booking.getCheckOut(),</span>
+<span class="fc" id="L193">                    booking.getRoomsBooked()</span>
             );
 
-<span class="fc" id="L197">            booking.setStatus(BookingStatus.CANCELLED);</span>
-<span class="fc" id="L198">            bookingRepository.save(booking);</span>
+<span class="fc" id="L196">            booking.cancel();</span>
+<span class="fc" id="L197">            bookingRepository.save(booking);</span>
 
-<span class="pc bpc" id="L200" title="1 of 2 branches missed.">            String reason = request == null ? null : trimToNull(request.reason());</span>
-<span class="fc" id="L201">            Cancellation cancellation = cancellationRepository.save(new Cancellation(</span>
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">            String reason = request == null ? null : TextNormalizer.trimToNull(request.reason());</span>
+<span class="fc" id="L200">            Cancellation cancellation = cancellationRepository.save(new Cancellation(</span>
                     booking,
                     reason,
-<span class="fc" id="L204">                    refund.refundAmount(),</span>
-<span class="fc" id="L205">                    refund.refundPercentage(),</span>
-<span class="fc" id="L206">                    refund.policyApplied(),</span>
+<span class="fc" id="L203">                    refund.refundAmount(),</span>
+<span class="fc" id="L204">                    refund.refundPercentage(),</span>
+<span class="fc" id="L205">                    refund.policyApplied(),</span>
                     true
             ));
 
-<span class="fc" id="L210">            return new CancelBookingResponse(</span>
-<span class="fc" id="L211">                    booking.getId(),</span>
-<span class="fc" id="L212">                    booking.getStatus().name(),</span>
-<span class="fc" id="L213">                    cancellation.getRefundAmount(),</span>
-<span class="fc" id="L214">                    cancellation.getRefundPercentage(),</span>
-<span class="fc" id="L215">                    cancellation.getPolicyApplied(),</span>
-<span class="fc" id="L216">                    cancellation.isInventoryReleased(),</span>
-<span class="fc" id="L217">                    cancellation.getCancelledAt()</span>
+<span class="fc" id="L209">            return new CancelBookingResponse(</span>
+<span class="fc" id="L210">                    booking.getId(),</span>
+<span class="fc" id="L211">                    booking.getStatus().name(),</span>
+<span class="fc" id="L212">                    cancellation.getRefundAmount(),</span>
+<span class="fc" id="L213">                    cancellation.getRefundPercentage(),</span>
+<span class="fc" id="L214">                    cancellation.getPolicyApplied(),</span>
+<span class="fc" id="L215">                    cancellation.isInventoryReleased(),</span>
+<span class="fc" id="L216">                    cancellation.getCancelledAt()</span>
             );
         }));
     }
@@ -235,62 +234,52 @@ public class BookingService {
      * and fail immediately without retrying.
      */
     private &lt;T&gt; T executeWithRetry(Supplier&lt;T&gt; operation) {
-<span class="fc bfc" id="L238" title="All 2 branches covered.">        for (int attempt = 1; attempt &lt; MAX_INVENTORY_RETRY_ATTEMPTS; attempt++) {</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        for (int attempt = 1; attempt &lt; MAX_INVENTORY_RETRY_ATTEMPTS; attempt++) {</span>
             try {
-<span class="fc" id="L240">                return operation.get();</span>
-<span class="fc" id="L241">            } catch (OptimisticLockingFailureException | DataIntegrityViolationException ignored) {</span>
+<span class="fc" id="L239">                return operation.get();</span>
+<span class="fc" id="L240">            } catch (OptimisticLockingFailureException | DataIntegrityViolationException ignored) {</span>
                 // Retry in a fresh transaction
             }
         }
         try {
-<span class="nc" id="L246">            return operation.get();</span>
-<span class="fc" id="L247">        } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {</span>
-<span class="fc" id="L248">            throw new ConflictException(&quot;Concurrent inventory update conflict; please retry&quot;);</span>
+<span class="nc" id="L245">            return operation.get();</span>
+<span class="fc" id="L246">        } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {</span>
+<span class="fc" id="L247">            throw new ConflictException(&quot;Concurrent inventory update conflict; please retry&quot;);</span>
         }
     }
 
     private void validateBookingRequest(CreateBookingRequest request) {
-<span class="fc" id="L253">        StayDateValidator.validateStayDates(request.checkIn(), request.checkOut(), clock);</span>
-<span class="pc bpc" id="L254" title="2 of 4 branches missed.">        if (request.guests() == null || request.guests().isEmpty()) {</span>
-<span class="nc" id="L255">            throw new IllegalArgumentException(&quot;At least one guest is required&quot;);</span>
+<span class="fc" id="L252">        StayDateValidator.validateStayDates(request.checkIn(), request.checkOut(), clock);</span>
+<span class="pc bpc" id="L253" title="2 of 4 branches missed.">        if (request.guests() == null || request.guests().isEmpty()) {</span>
+<span class="nc" id="L254">            throw new IllegalArgumentException(&quot;At least one guest is required&quot;);</span>
         }
-<span class="fc" id="L257">        boolean hasPrimaryWithContact = request.guests().stream()</span>
-<span class="pc bpc" id="L258" title="2 of 6 branches missed.">                .anyMatch(g -&gt; g.isPrimary() &amp;&amp; !isBlank(g.email()) &amp;&amp; !isBlank(g.phone()));</span>
-<span class="fc bfc" id="L259" title="All 2 branches covered.">        if (!hasPrimaryWithContact) {</span>
-<span class="fc" id="L260">            throw new IllegalArgumentException(&quot;At least one primary guest with email and phone is required&quot;);</span>
+<span class="fc" id="L256">        boolean hasPrimaryWithContact = request.guests().stream()</span>
+<span class="pc bpc" id="L257" title="1 of 2 branches missed.">                .anyMatch(g -&gt; g.isPrimary()</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">                        &amp;&amp; !TextNormalizer.isBlank(g.email())</span>
+<span class="pc bpc" id="L259" title="1 of 2 branches missed.">                        &amp;&amp; !TextNormalizer.isBlank(g.phone()));</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">        if (!hasPrimaryWithContact) {</span>
+<span class="fc" id="L261">            throw new IllegalArgumentException(&quot;At least one primary guest with email and phone is required&quot;);</span>
         }
-<span class="fc" id="L262">    }</span>
+<span class="fc" id="L263">    }</span>
 
     private BookingResponse toBookingResponse(Booking booking) {
-<span class="fc" id="L265">        List&lt;GuestDetailsDto&gt; guestDtos = booking.getGuests().stream()</span>
-<span class="fc" id="L266">                .map(g -&gt; new GuestDetailsDto(g.getName(), g.getEmail(), g.getPhone(), g.isPrimary()))</span>
-<span class="fc" id="L267">                .toList();</span>
+<span class="fc" id="L266">        List&lt;GuestDetailsDto&gt; guestDtos = booking.getGuests().stream()</span>
+<span class="fc" id="L267">                .map(g -&gt; new GuestDetailsDto(g.getName(), g.getEmail(), g.getPhone(), g.isPrimary()))</span>
+<span class="fc" id="L268">                .toList();</span>
 
-<span class="fc" id="L269">        return new BookingResponse(</span>
-<span class="fc" id="L270">                booking.getId(),</span>
-<span class="fc" id="L271">                booking.getUser().getId(),</span>
-<span class="fc" id="L272">                booking.getProperty().getId(),</span>
-<span class="fc" id="L273">                booking.getRoomType().getId(),</span>
-<span class="fc" id="L274">                booking.getStatus().name(),</span>
-<span class="fc" id="L275">                booking.getCheckIn(),</span>
-<span class="fc" id="L276">                booking.getCheckOut(),</span>
-<span class="fc" id="L277">                booking.getRoomsBooked(),</span>
+<span class="fc" id="L270">        return new BookingResponse(</span>
+<span class="fc" id="L271">                booking.getId(),</span>
+<span class="fc" id="L272">                booking.getUser().getId(),</span>
+<span class="fc" id="L273">                booking.getProperty().getId(),</span>
+<span class="fc" id="L274">                booking.getRoomType().getId(),</span>
+<span class="fc" id="L275">                booking.getStatus().name(),</span>
+<span class="fc" id="L276">                booking.getCheckIn(),</span>
+<span class="fc" id="L277">                booking.getCheckOut(),</span>
+<span class="fc" id="L278">                booking.getRoomsBooked(),</span>
                 guestDtos,
-<span class="fc" id="L279">                booking.getTotalAmount(),</span>
-<span class="fc" id="L280">                booking.getCreatedAt()</span>
+<span class="fc" id="L280">                booking.getTotalAmount(),</span>
+<span class="fc" id="L281">                booking.getCreatedAt()</span>
         );
-    }
-
-    private boolean isBlank(String value) {
-<span class="fc bfc" id="L285" title="All 4 branches covered.">        return value == null || value.trim().isEmpty();</span>
-    }
-
-    private String trimToNull(String value) {
-<span class="fc bfc" id="L289" title="All 2 branches covered.">        if (value == null) {</span>
-<span class="fc" id="L290">            return null;</span>
-        }
-<span class="fc" id="L292">        String trimmed = value.trim();</span>
-<span class="fc bfc" id="L293" title="All 2 branches covered.">        return trimmed.isEmpty() ? null : trimmed;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

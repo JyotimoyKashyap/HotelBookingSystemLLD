@@ -12,15 +12,14 @@ import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomType;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.PropertyRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository.RoomTypeMaxBookedProjection;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.pricing.PricingStrategy;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.PropertyFilter;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.RoomTypeFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +32,7 @@ public class SearchService {
     private final RoomInventoryRepository roomInventoryRepository;
     private final List&lt;PropertyFilter&gt; propertyFilters;
     private final List&lt;RoomTypeFilter&gt; roomTypeFilters;
+    private final PricingStrategy pricingStrategy;
     private final Clock clock;
 
     @Autowired
@@ -40,130 +40,138 @@ public class SearchService {
             PropertyRepository propertyRepository,
             RoomInventoryRepository roomInventoryRepository,
             List&lt;PropertyFilter&gt; propertyFilters,
-            List&lt;RoomTypeFilter&gt; roomTypeFilters
+            List&lt;RoomTypeFilter&gt; roomTypeFilters,
+            PricingStrategy pricingStrategy
     ) {
-<span class="fc" id="L45">        this(propertyRepository, roomInventoryRepository, propertyFilters, roomTypeFilters, Clock.systemUTC());</span>
-<span class="fc" id="L46">    }</span>
+<span class="fc" id="L46">        this(</span>
+                propertyRepository,
+                roomInventoryRepository,
+                propertyFilters,
+                roomTypeFilters,
+                pricingStrategy,
+<span class="fc" id="L52">                Clock.systemUTC()</span>
+        );
+<span class="fc" id="L54">    }</span>
 
     SearchService(
             PropertyRepository propertyRepository,
             RoomInventoryRepository roomInventoryRepository,
             List&lt;PropertyFilter&gt; propertyFilters,
             List&lt;RoomTypeFilter&gt; roomTypeFilters,
+            PricingStrategy pricingStrategy,
             Clock clock
-<span class="fc" id="L54">    ) {</span>
-<span class="fc" id="L55">        this.propertyRepository = propertyRepository;</span>
-<span class="fc" id="L56">        this.roomInventoryRepository = roomInventoryRepository;</span>
-<span class="fc" id="L57">        this.propertyFilters = propertyFilters;</span>
-<span class="fc" id="L58">        this.roomTypeFilters = roomTypeFilters;</span>
-<span class="fc" id="L59">        this.clock = clock;</span>
-<span class="fc" id="L60">    }</span>
+<span class="fc" id="L63">    ) {</span>
+<span class="fc" id="L64">        this.propertyRepository = propertyRepository;</span>
+<span class="fc" id="L65">        this.roomInventoryRepository = roomInventoryRepository;</span>
+<span class="fc" id="L66">        this.propertyFilters = propertyFilters;</span>
+<span class="fc" id="L67">        this.roomTypeFilters = roomTypeFilters;</span>
+<span class="fc" id="L68">        this.pricingStrategy = pricingStrategy;</span>
+<span class="fc" id="L69">        this.clock = clock;</span>
+<span class="fc" id="L70">    }</span>
 
     /**
      * Searches properties by city/locality and evaluates composable filters plus per-night availability.
      */
     @Transactional(readOnly = true)
     public SearchResponse search(SearchCriteria criteria) {
-<span class="fc" id="L67">        validateCriteria(criteria);</span>
+<span class="fc" id="L77">        validateCriteria(criteria);</span>
 
-<span class="fc" id="L69">        String normalizedQuery = criteria.query().trim().toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L70">        SearchQueryDto queryDto = new SearchQueryDto(</span>
-<span class="fc" id="L71">                normalizedQuery, criteria.from(), criteria.to(), criteria.guests()</span>
+<span class="fc" id="L79">        String normalizedQuery = criteria.query().trim().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L80">        SearchQueryDto queryDto = new SearchQueryDto(</span>
+<span class="fc" id="L81">                normalizedQuery, criteria.from(), criteria.to(), criteria.guests()</span>
         );
 
-<span class="fc" id="L74">        List&lt;Property&gt; matchingProperties = propertyRepository.findByCityOrLocality(normalizedQuery).stream()</span>
-<span class="fc" id="L75">                .filter(property -&gt; matchesAllPropertyFilters(property, criteria))</span>
-<span class="fc" id="L76">                .toList();</span>
+<span class="fc" id="L84">        List&lt;Property&gt; matchingProperties = propertyRepository.findByCityOrLocality(normalizedQuery).stream()</span>
+<span class="fc" id="L85">                .filter(property -&gt; matchesAllPropertyFilters(property, criteria))</span>
+<span class="fc" id="L86">                .toList();</span>
 
-<span class="fc" id="L78">        List&lt;String&gt; candidateRoomTypeIds = matchingProperties.stream()</span>
-<span class="fc" id="L79">                .flatMap(property -&gt; property.getRoomTypes().stream())</span>
-<span class="fc" id="L80">                .map(RoomType::getId)</span>
-<span class="fc" id="L81">                .toList();</span>
+<span class="fc" id="L88">        List&lt;String&gt; candidateRoomTypeIds = matchingProperties.stream()</span>
+<span class="fc" id="L89">                .flatMap(property -&gt; property.getRoomTypes().stream())</span>
+<span class="fc" id="L90">                .map(RoomType::getId)</span>
+<span class="fc" id="L91">                .toList();</span>
 
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (candidateRoomTypeIds.isEmpty()) {</span>
-<span class="fc" id="L84">            return new SearchResponse(queryDto, 0, List.of());</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (candidateRoomTypeIds.isEmpty()) {</span>
+<span class="fc" id="L94">            return new SearchResponse(queryDto, 0, List.of());</span>
         }
 
-<span class="fc" id="L87">        Map&lt;String, Integer&gt; maxBookedByRoomType = roomInventoryRepository</span>
-<span class="fc" id="L88">                .findMaxBookedRoomsByRoomTypeIds(candidateRoomTypeIds, criteria.from(), criteria.to())</span>
-<span class="fc" id="L89">                .stream()</span>
-<span class="fc" id="L90">                .collect(Collectors.toMap(</span>
+<span class="fc" id="L97">        Map&lt;String, Integer&gt; maxBookedByRoomType = roomInventoryRepository</span>
+<span class="fc" id="L98">                .findMaxBookedRoomsByRoomTypeIds(candidateRoomTypeIds, criteria.from(), criteria.to())</span>
+<span class="fc" id="L99">                .stream()</span>
+<span class="fc" id="L100">                .collect(Collectors.toMap(</span>
                         RoomTypeMaxBookedProjection::getRoomTypeId,
                         RoomTypeMaxBookedProjection::getMaxBookedRooms
                 ));
 
-<span class="fc" id="L95">        long nights = ChronoUnit.DAYS.between(criteria.from(), criteria.to());</span>
-<span class="fc" id="L96">        List&lt;PropertySummaryDto&gt; summaries = matchingProperties.stream()</span>
-<span class="fc" id="L97">                .map(property -&gt; toPropertySummary(property, criteria, maxBookedByRoomType, nights))</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">                .filter(summary -&gt; !summary.availableRoomTypes().isEmpty())</span>
-<span class="fc" id="L99">                .toList();</span>
+<span class="fc" id="L105">        List&lt;PropertySummaryDto&gt; summaries = matchingProperties.stream()</span>
+<span class="fc" id="L106">                .map(property -&gt; toPropertySummary(property, criteria, maxBookedByRoomType))</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                .filter(summary -&gt; !summary.availableRoomTypes().isEmpty())</span>
+<span class="fc" id="L108">                .toList();</span>
 
-<span class="fc" id="L101">        return new SearchResponse(queryDto, summaries.size(), summaries);</span>
+<span class="fc" id="L110">        return new SearchResponse(queryDto, summaries.size(), summaries);</span>
     }
 
     private void validateCriteria(SearchCriteria criteria) {
-<span class="pc bpc" id="L105" title="1 of 4 branches missed.">        if (criteria.query() == null || criteria.query().trim().isEmpty()) {</span>
-<span class="fc" id="L106">            throw new IllegalArgumentException(&quot;Search query 'q' is required&quot;);</span>
+<span class="pc bpc" id="L114" title="1 of 4 branches missed.">        if (criteria.query() == null || criteria.query().trim().isEmpty()) {</span>
+<span class="fc" id="L115">            throw new IllegalArgumentException(&quot;Search query 'q' is required&quot;);</span>
         }
-<span class="fc" id="L108">        StayDateValidator.validateStayDates(criteria.from(), criteria.to(), clock);</span>
-<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (criteria.guests() &lt; 1) {</span>
-<span class="fc" id="L110">            throw new IllegalArgumentException(&quot;guests must be at least 1&quot;);</span>
+<span class="fc" id="L117">        StayDateValidator.validateStayDates(criteria.from(), criteria.to(), clock);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (criteria.guests() &lt; 1) {</span>
+<span class="fc" id="L119">            throw new IllegalArgumentException(&quot;guests must be at least 1&quot;);</span>
         }
-<span class="pc bpc" id="L112" title="1 of 4 branches missed.">        if (criteria.minPrice() != null &amp;&amp; criteria.maxPrice() != null</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">                &amp;&amp; criteria.minPrice().compareTo(criteria.maxPrice()) &gt; 0) {</span>
-<span class="fc" id="L114">            throw new IllegalArgumentException(&quot;minPrice cannot exceed maxPrice&quot;);</span>
+<span class="pc bpc" id="L121" title="1 of 4 branches missed.">        if (criteria.minPrice() != null &amp;&amp; criteria.maxPrice() != null</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                &amp;&amp; criteria.minPrice().compareTo(criteria.maxPrice()) &gt; 0) {</span>
+<span class="fc" id="L123">            throw new IllegalArgumentException(&quot;minPrice cannot exceed maxPrice&quot;);</span>
         }
-<span class="fc" id="L116">    }</span>
+<span class="fc" id="L125">    }</span>
 
     private boolean matchesAllPropertyFilters(Property property, SearchCriteria criteria) {
-<span class="fc" id="L119">        return propertyFilters.stream().allMatch(filter -&gt; filter.matches(property, criteria));</span>
+<span class="fc" id="L128">        return propertyFilters.stream().allMatch(filter -&gt; filter.matches(property, criteria));</span>
     }
 
     private PropertySummaryDto toPropertySummary(
             Property property,
             SearchCriteria criteria,
-            Map&lt;String, Integer&gt; maxBookedByRoomType,
-            long nights
+            Map&lt;String, Integer&gt; maxBookedByRoomType
     ) {
-<span class="fc" id="L128">        List&lt;AvailableRoomTypeDto&gt; availableRoomTypes = property.getRoomTypes().stream()</span>
-<span class="fc" id="L129">                .map(roomType -&gt; {</span>
-<span class="fc" id="L130">                    int maxBooked = maxBookedByRoomType.getOrDefault(roomType.getId(), 0);</span>
-<span class="fc" id="L131">                    int availableRooms = Math.max(0, roomType.getTotalInventory() - maxBooked);</span>
-<span class="fc" id="L132">                    return new RoomAvailability(roomType, availableRooms);</span>
+<span class="fc" id="L136">        List&lt;AvailableRoomTypeDto&gt; availableRoomTypes = property.getRoomTypes().stream()</span>
+<span class="fc" id="L137">                .map(roomType -&gt; {</span>
+<span class="fc" id="L138">                    int maxBooked = maxBookedByRoomType.getOrDefault(roomType.getId(), 0);</span>
+<span class="fc" id="L139">                    int availableRooms = Math.max(0, roomType.getTotalInventory() - maxBooked);</span>
+<span class="fc" id="L140">                    return new RoomAvailability(roomType, availableRooms);</span>
                 })
-<span class="fc" id="L134">                .filter(item -&gt; roomTypeFilters.stream()</span>
-<span class="fc" id="L135">                        .allMatch(filter -&gt; filter.matches(item.roomType(), item.availableRooms(), criteria)))</span>
-<span class="fc" id="L136">                .map(item -&gt; new AvailableRoomTypeDto(</span>
-<span class="fc" id="L137">                        item.roomType().getId(),</span>
-<span class="fc" id="L138">                        item.roomType().getName(),</span>
-<span class="fc" id="L139">                        item.roomType().getMaxGuests(),</span>
-<span class="fc" id="L140">                        item.availableRooms(),</span>
-<span class="fc" id="L141">                        item.roomType().getBasePricePerNight(),</span>
-<span class="fc" id="L142">                        item.roomType().getBasePricePerNight().multiply(BigDecimal.valueOf(nights))</span>
+<span class="fc" id="L142">                .filter(item -&gt; roomTypeFilters.stream()</span>
+<span class="fc" id="L143">                        .allMatch(filter -&gt; filter.matches(item.roomType(), item.availableRooms(), criteria)))</span>
+<span class="fc" id="L144">                .map(item -&gt; new AvailableRoomTypeDto(</span>
+<span class="fc" id="L145">                        item.roomType().getId(),</span>
+<span class="fc" id="L146">                        item.roomType().getName(),</span>
+<span class="fc" id="L147">                        item.roomType().getMaxGuests(),</span>
+<span class="fc" id="L148">                        item.availableRooms(),</span>
+<span class="fc" id="L149">                        item.roomType().getBasePricePerNight(),</span>
+<span class="fc" id="L150">                        pricingStrategy.calculateTotal(item.roomType(), criteria.from(), criteria.to(), 1)</span>
                 ))
-<span class="fc" id="L144">                .toList();</span>
+<span class="fc" id="L152">                .toList();</span>
 
-<span class="fc" id="L146">        Address address = property.getAddress();</span>
-<span class="fc" id="L147">        AddressDto addressDto = new AddressDto(</span>
-<span class="fc" id="L148">                address.getStreetAddress(),</span>
-<span class="fc" id="L149">                address.getLandmark(),</span>
-<span class="fc" id="L150">                address.getLocality(),</span>
-<span class="fc" id="L151">                address.getCity(),</span>
-<span class="fc" id="L152">                address.getPincode()</span>
+<span class="fc" id="L154">        Address address = property.getAddress();</span>
+<span class="fc" id="L155">        AddressDto addressDto = new AddressDto(</span>
+<span class="fc" id="L156">                address.getStreetAddress(),</span>
+<span class="fc" id="L157">                address.getLandmark(),</span>
+<span class="fc" id="L158">                address.getLocality(),</span>
+<span class="fc" id="L159">                address.getCity(),</span>
+<span class="fc" id="L160">                address.getPincode()</span>
         );
 
-<span class="fc" id="L155">        List&lt;String&gt; amenities = property.getAmenities().stream().sorted().toList();</span>
-<span class="fc" id="L156">        return new PropertySummaryDto(</span>
-<span class="fc" id="L157">                property.getId(),</span>
-<span class="fc" id="L158">                property.getName(),</span>
-<span class="fc" id="L159">                property.getStarRating(),</span>
+<span class="fc" id="L163">        List&lt;String&gt; amenities = property.getAmenities().stream().sorted().toList();</span>
+<span class="fc" id="L164">        return new PropertySummaryDto(</span>
+<span class="fc" id="L165">                property.getId(),</span>
+<span class="fc" id="L166">                property.getName(),</span>
+<span class="fc" id="L167">                property.getStarRating(),</span>
                 addressDto,
                 amenities,
                 availableRoomTypes
         );
     }
 
-<span class="fc" id="L166">    private record RoomAvailability(RoomType roomType, int availableRooms) {</span>
+<span class="fc" id="L174">    private record RoomAvailability(RoomType roomType, int availableRooms) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

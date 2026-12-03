@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+    <link rel="stylesheet" type="text/css" href="../style.css">
+</head>
+<body>
+
+
+<h1>TextNormalizer.java</h1>
+
+<table class="src">
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_1'/>
+1
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_1'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>package com.jyotimoykashyap.hotelbookingsystemlld.services;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_2'/>
+2
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_2'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_3'/>
+3
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_3'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.Locale;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_4'/>
+4
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_4'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_5'/>
+5
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_5'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>final class TextNormalizer {</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_6'/>
+6
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_6'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='uncovered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_7'/>
+7
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_7'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='uncovered'><pre><span  class=''>    private TextNormalizer() {</span></pre></td></tr>
+
+<tr>
+<td class='uncovered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_8'/>
+8
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_8'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='uncovered'><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_9'/>
+9
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_9'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_10'/>
+10
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_10'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    static boolean isBlank(String value) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_11'/>
+11
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_11'>3</a>
+<span>
+1. isBlank : removed conditional - replaced equality check with false &rarr; KILLED<br/>
+2. isBlank : replaced boolean return with true for com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer::isBlank &rarr; KILLED<br/>
+3. isBlank : removed conditional - replaced equality check with false &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return value == null || value.isBlank();</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_12'/>
+12
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_12'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_13'/>
+13
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_13'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_14'/>
+14
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_14'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    static String trimToNull(String value) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_15'/>
+15
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_15'>1</a>
+<span>
+1. trimToNull : removed conditional - replaced equality check with false &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        if (value == null) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_16'/>
+16
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_16'>1</a>
+<span>
+1. trimToNull : replaced return value with &#34;&#34; for com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer::trimToNull &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>            return null;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_17'/>
+17
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_17'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>        }</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_18'/>
+18
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_18'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        String trimmed = value.trim();</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_19'/>
+19
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_19'>2</a>
+<span>
+1. trimToNull : replaced return value with &#34;&#34; for com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer::trimToNull &rarr; KILLED<br/>
+2. trimToNull : removed conditional - replaced equality check with false &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return trimmed.isEmpty() ? null : trimmed;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_20'/>
+20
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_20'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_21'/>
+21
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_21'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_22'/>
+22
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_22'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    static String trimToLowerNull(String value) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_23'/>
+23
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_23'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        String trimmed = trimToNull(value);</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_24'/>
+24
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_24'>2</a>
+<span>
+1. trimToLowerNull : removed conditional - replaced equality check with false &rarr; KILLED<br/>
+2. trimToLowerNull : replaced return value with &#34;&#34; for com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer::trimToLowerNull &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return trimmed == null ? null : trimmed.toLowerCase(Locale.ROOT);</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_25'/>
+25
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_25'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@1ad926d3_26'/>
+26
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_26'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>}</span></pre></td></tr>
+
+
+
+<tr><td></td><td></td><td><h2>Mutations</h2></td></tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@1ad926d3_11'>11</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_11'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>isBlank<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingHandlesMissingEntitiesBoundaryValuesAndBlankGuestFields()]</span></span> removed conditional - replaced equality check with false &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>isBlank<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingCapacityCheckDoesNotOverflowOnLargeRoomsRequested()]</span></span> replaced boolean return with true for com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer::isBlank &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>3.<span><b>3</b><br/><b>Location : </b>isBlank<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingCapacityCheckDoesNotOverflowOnLargeRoomsRequested()]</span></span> removed conditional - replaced equality check with false &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@1ad926d3_15'>15</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_15'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>trimToNull<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingHoldsInventoryAndSavesMultipleGuests()]</span></span> removed conditional - replaced equality check with false &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@1ad926d3_16'>16</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_16'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>trimToNull<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingHoldsInventoryAndSavesMultipleGuests()]</span></span> replaced return value with &#34;&#34; for com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer::trimToNull &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@1ad926d3_19'>19</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_19'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>trimToNull<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest]/[method:addPropertyHandlesBlankLandmarkAndLocalityAndEmptyAmenities()]</span></span> replaced return value with &#34;&#34; for com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer::trimToNull &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>trimToNull<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest]/[method:addPropertyHandlesBlankLandmarkAndLocalityAndEmptyAmenities()]</span></span> removed conditional - replaced equality check with false &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@1ad926d3_24'>24</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@1ad926d3_24'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>trimToLowerNull<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest]/[method:addPropertyHandlesBlankLandmarkAndLocalityAndEmptyAmenities()]</span></span> removed conditional - replaced equality check with false &rarr; KILLED</span>
+</div> <p class='KILLED'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>trimToLowerNull<br/><b>Killed by : </b>com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest]/[method:addPropertyHandlesBlankLandmarkAndLocalityAndEmptyAmenities()]</span></span> replaced return value with &#34;&#34; for com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer::trimToLowerNull &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+</table>
+
+
+<h2>Active mutators</h2>
+<ul>
+<li class='mutator'>CONDITIONALS_BOUNDARY</li>
+<li class='mutator'>EMPTY_RETURNS</li>
+<li class='mutator'>FALSE_RETURNS</li>
+<li class='mutator'>INCREMENTS</li>
+<li class='mutator'>INVERT_NEGS</li>
+<li class='mutator'>MATH</li>
+<li class='mutator'>NULL_RETURNS</li>
+<li class='mutator'>PRIMITIVE_RETURNS</li>
+<li class='mutator'>REMOVE_CONDITIONALS_EQUAL_ELSE</li>
+<li class='mutator'>REMOVE_CONDITIONALS_ORDER_ELSE</li>
+<li class='mutator'>TRUE_RETURNS</li>
+<li class='mutator'>VOID_METHOD_CALLS</li>
+
+</ul>
+
+<h2>Tests examined</h2>
+<ul>
+<li>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingCapacityCheckDoesNotOverflowOnLargeRoomsRequested()] (2 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingRejectsTotalAmountExceedingDecimalPrecision()] (2 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingRequiresPrimaryGuestContactAndRoomCapacity()] (3 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingHoldsInventoryAndSavesMultipleGuests()] (2 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingRetriesOnOptimisticLockConflictAndFailsAfterMaxAttempts()] (7 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:createBookingHandlesMissingEntitiesBoundaryValuesAndBlankGuestFields()] (748 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest]/[method:addPropertyHandlesBlankLandmarkAndLocalityAndEmptyAmenities()] (1 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.PropertyServiceTest]/[method:addPropertyNormalizesLocationAndAmenitiesAndSavesRoomTypes()] (3 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:cancelBookingAppliesPolicyReleasesInventoryAndMarksCancelled()] (2 ms)</li><li>com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest.[engine:junit-jupiter]/[class:com.jyotimoykashyap.hotelbookingsystemlld.services.BookingServiceTest]/[method:cancelBookingHandlesMissingDuplicateCancellationAndPendingBookingWithBlankReason()] (5 ms)</li>
+</ul>
+
+<br/>
+
+Report generated by <a href='https://pitest.org'>PIT</a> 1.22.1
+
+</body>
+</html>
