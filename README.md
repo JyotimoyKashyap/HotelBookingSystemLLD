@@ -15,7 +15,7 @@ Backend design and implementation for a hotel booking platform built with **Java
 ## How to Build & Run
 
 ### Prerequisites
-- **Java 21** (configured via Gradle toolchain in `build.gradle`)
+- **Java 21** (configured via Gradle toolchain in `build.gradle`; auto-provisioned via Foojay toolchain resolver in `settings.gradle` if not installed locally)
 - No separate Gradle installation required — use the included Gradle wrapper (`./gradlew`)
 
 ### Commands
@@ -23,12 +23,29 @@ Backend design and implementation for a hotel booking platform built with **Java
 # Compile and build the project
 ./gradlew build
 
-# Run the Spring Boot application (starts on http://localhost:8080)
+# Run the Spring Boot application (starts on http://localhost:8080, H2 console at /h2-console)
 ./gradlew bootRun
 
-# Run unit and integration tests
+# Run unit & integration tests (also updates JaCoCo report)
 ./gradlew test
+
+# Run tests and PITest mutation analysis (updates docs/reports/jacoco and docs/reports/pitest)
+./gradlew test pitest
 ```
+
+## REST API Overview
+Full request/response schemas and examples are in [docs/openapi.yaml](docs/openapi.yaml).
+
+| Method & Path | Purpose |
+| :--- | :--- |
+| `POST /api/users` | Register a booker user |
+| `POST /api/owners` | Register an individual or multi-property chain owner |
+| `POST /api/owners/{ownerId}/properties` | Onboard a property with address, amenities, and room types |
+| `GET /api/search` | Search available properties (`q`, `from`, `to`, `guests`, optional `minPrice`, `maxPrice`, `starRating`, `amenities`) |
+| `POST /api/bookings` | Create a booking (`PENDING_PAYMENT`) and hold per-night room inventory |
+| `GET /api/bookings/{bookingId}` | Retrieve booking details and lifecycle status |
+| `POST /api/bookings/{bookingId}/payments` | Pay via `CARD`, `UPI`, or `WALLET` (`idempotencyKey` supported) and confirm/fail booking |
+| `POST /api/bookings/{bookingId}/cancel` | Cancel booking, apply pluggable refund policy, and release inventory |
 
 ## Key Design Decisions
 - **Unified Owner Model (`1:N`)**: A standalone single property is represented naturally as an `Owner` with one `Property`, avoiding a separate code path from multi-property chains.
