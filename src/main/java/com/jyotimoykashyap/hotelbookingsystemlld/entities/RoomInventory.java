@@ -1,5 +1,6 @@
 package com.jyotimoykashyap.hotelbookingsystemlld.entities;
 
+import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -44,6 +45,26 @@ public class RoomInventory extends BaseEntity {
         this.roomType = roomType;
         this.stayDate = stayDate;
         this.bookedRooms = bookedRooms;
+    }
+
+    /**
+     * Reserves {@code roomsRequested} rooms if remaining capacity for this night allows it.
+     */
+    public void reserve(int roomsRequested) {
+        int remaining = roomType.getTotalInventory() - bookedRooms;
+        if (roomsRequested > remaining) {
+            throw new ConflictException(
+                    "Insufficient inventory for room type '" + roomType.getName() + "' on " + stayDate
+            );
+        }
+        bookedRooms = Math.addExact(bookedRooms, roomsRequested);
+    }
+
+    /**
+     * Releases up to {@code roomsToRelease} rooms back into available inventory, floored at zero.
+     */
+    public void release(int roomsToRelease) {
+        bookedRooms = Math.max(0, bookedRooms - roomsToRelease);
     }
 
     public RoomType getRoomType() {

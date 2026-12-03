@@ -131,11 +131,8 @@ public class PaymentService {
                 bookingRepository.save(booking);
             });
             paymentRepository.findById(paymentId).ifPresent(payment -> {
-                if (payment.getStatus() == PaymentStatus.PENDING) {
-                    payment.setStatus(PaymentStatus.FAILED);
-                    payment.setProcessedAt(Instant.now());
-                    paymentRepository.save(payment);
-                }
+                payment.markFailedOnError(Instant.now());
+                paymentRepository.save(payment);
             });
         });
     }
@@ -182,9 +179,7 @@ public class PaymentService {
             booking.completePayment(result.status());
             bookingRepository.save(booking);
 
-            payment.setStatus(result.status());
-            payment.setGatewayReference(result.gatewayReference());
-            payment.setProcessedAt(Instant.now());
+            payment.complete(result.status(), result.gatewayReference(), Instant.now());
             Payment savedPayment = paymentRepository.save(payment);
 
             return toPaymentResponse(savedPayment, booking.getStatus());
@@ -196,17 +191,7 @@ public class PaymentService {
             String bookingId,
             String normalizedMethod
     ) {
-        if (!existing.getBooking().getId().equals(bookingId)
-                || !existing.getMethod().equalsIgnoreCase(normalizedMethod)) {
-            throw new ConflictException(
-                    "Idempotency key '" + existing.getIdempotencyKey() + "' was already used for a different payment"
-            );
-        }
-        if (existing.getStatus() == PaymentStatus.PENDING) {
-            throw new ConflictException(
-                    "Payment with idempotency key '" + existing.getIdempotencyKey() + "' is currently in progress"
-            );
-        }
+        existing.ensureMatchesReplay(bookingId, normalizedMethod);
         return toPaymentResponse(existing, existing.getBooking().getStatus());
     }
 

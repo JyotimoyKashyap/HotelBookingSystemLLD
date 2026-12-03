@@ -136,8 +136,7 @@ public class SearchService {
         List<AvailableRoomTypeDto> availableRoomTypes = property.getRoomTypes().stream()
                 .map(roomType -> {
                     int maxBooked = maxBookedByRoomType.getOrDefault(roomType.getId(), 0);
-                    int availableRooms = Math.max(0, roomType.getTotalInventory() - maxBooked);
-                    return new RoomAvailability(roomType, availableRooms);
+                    return new RoomAvailability(roomType, roomType.availableRooms(maxBooked));
                 })
                 .filter(item -> roomTypeFilters.stream()
                         .allMatch(filter -> filter.matches(item.roomType(), item.availableRooms(), criteria)))

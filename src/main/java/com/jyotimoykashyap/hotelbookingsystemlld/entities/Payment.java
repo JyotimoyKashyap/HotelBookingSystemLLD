@@ -1,5 +1,6 @@
 package com.jyotimoykashyap.hotelbookingsystemlld.entities;
 
+import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -78,6 +79,47 @@ public class Payment extends BaseEntity {
     void onCreate() {
         if (processedAt == null) {
             processedAt = Instant.now();
+        }
+    }
+
+    /**
+     * Validates that an existing payment record can satisfy an idempotent replay for {@code bookingId}
+     * and {@code normalizedMethod}, rejecting cross-booking/method reuse and in-flight duplicates.
+     */
+    public void ensureMatchesReplay(String bookingId, String normalizedMethod) {
+        if (!booking.getId().equals(bookingId) || !method.equalsIgnoreCase(normalizedMethod)) {
+            throw new ConflictException(
+                    "Idempotency key '" + idempotencyKey + "' was already used for a different payment"
+            );
+        }
+        if (status == PaymentStatus.PENDING) {
+            throw new ConflictException(
+                    "Payment with idempotency key '" + idempotencyKey + "' is currently in progress"
+            );
+        }
+    }
+
+    /**
+     * Finalizes a {@link PaymentStatus#PENDING} attempt with the gateway outcome.
+     */
+    public void complete(PaymentStatus outcome, String gatewayReference, Instant processedAt) {
+        if (status != PaymentStatus.PENDING) {
+            throw new ConflictException(
+                    "Payment '" + getId() + "' cannot complete from status " + status
+            );
+        }
+        this.status = outcome;
+        this.gatewayReference = gatewayReference;
+        this.processedAt = processedAt;
+    }
+
+    /**
+     * Marks an in-flight {@link PaymentStatus#PENDING} attempt as failed after a gateway exception.
+     */
+    public void markFailedOnError(Instant processedAt) {
+        if (status == PaymentStatus.PENDING) {
+            this.status = PaymentStatus.FAILED;
+            this.processedAt = processedAt;
         }
     }
 

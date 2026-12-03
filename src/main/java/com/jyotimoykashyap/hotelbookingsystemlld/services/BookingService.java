@@ -120,13 +120,7 @@ public class BookingService {
                     ));
 
             int guestCount = request.guests().size();
-            long maxCapacity = (long) request.roomsRequested() * roomType.getMaxGuests();
-            if (guestCount > maxCapacity) {
-                throw new IllegalArgumentException(
-                        "Requested " + request.roomsRequested() + " room(s) can accommodate at most "
-                                + maxCapacity + " guests, but " + guestCount + " provided"
-                );
-            }
+            roomType.ensureCanAccommodate(request.roomsRequested(), guestCount);
 
             BigDecimal totalAmount = pricingStrategy.calculateTotal(
                     roomType, request.checkIn(), request.checkOut(), request.roomsRequested()

@@ -2,7 +2,6 @@ package com.jyotimoykashyap.hotelbookingsystemlld.services;
 
 import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomInventory;
 import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomType;
-import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ConflictException;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository;
 import org.springframework.stereotype.Service;
 
@@ -47,21 +46,10 @@ public class RoomInventoryService {
         List<RoomInventory> toSave = new ArrayList<>();
         for (LocalDate date = checkIn; date.isBefore(checkOut); date = date.plusDays(1)) {
             RoomInventory inventory = existingByDate.get(date);
-            int currentBooked = inventory != null ? inventory.getBookedRooms() : 0;
-            int remaining = roomType.getTotalInventory() - currentBooked;
-
-            if (roomsRequested > remaining) {
-                throw new ConflictException(
-                        "Insufficient inventory for room type '" + roomType.getName() + "' on " + date
-                );
-            }
-
-            int updatedBooked = Math.addExact(currentBooked, roomsRequested);
             if (inventory == null) {
-                inventory = new RoomInventory(roomType, date, updatedBooked);
-            } else {
-                inventory.setBookedRooms(updatedBooked);
+                inventory = new RoomInventory(roomType, date, 0);
             }
+            inventory.reserve(roomsRequested);
             toSave.add(inventory);
         }
         roomInventoryRepository.saveAll(toSave);
@@ -73,7 +61,7 @@ public class RoomInventoryService {
     public void releaseRooms(String roomTypeId, LocalDate checkIn, LocalDate checkOut, int roomsToRelease) {
         List<RoomInventory> existing = roomInventoryRepository.findForDateRange(roomTypeId, checkIn, checkOut);
         for (RoomInventory inventory : existing) {
-            inventory.setBookedRooms(Math.max(0, inventory.getBookedRooms() - roomsToRelease));
+            inventory.release(roomsToRelease);
         }
         roomInventoryRepository.saveAll(existing);
     }

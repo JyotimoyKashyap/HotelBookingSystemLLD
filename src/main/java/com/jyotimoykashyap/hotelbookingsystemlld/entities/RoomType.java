@@ -65,6 +65,26 @@ public class RoomType extends BaseEntity {
         this.basePricePerNight = basePricePerNight;
     }
 
+    /**
+     * Returns remaining bookable rooms given {@code bookedRooms}, floored at zero.
+     */
+    public int availableRooms(int bookedRooms) {
+        return Math.max(0, totalInventory - bookedRooms);
+    }
+
+    /**
+     * Verifies {@code roomsRequested} can accommodate {@code guestCount} based on {@code maxGuests}.
+     */
+    public void ensureCanAccommodate(int roomsRequested, int guestCount) {
+        long maxCapacity = (long) roomsRequested * maxGuests;
+        if (guestCount > maxCapacity) {
+            throw new IllegalArgumentException(
+                    "Requested " + roomsRequested + " room(s) can accommodate at most "
+                            + maxCapacity + " guests, but " + guestCount + " provided"
+            );
+        }
+    }
+
     public Property getProperty() {
         return property;
     }
