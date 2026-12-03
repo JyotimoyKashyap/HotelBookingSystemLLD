@@ -77,8 +77,8 @@ public class PropertyService {
         // Store city/locality lowercase so B-tree index equality queries match without LOWER()
         return new Address(
                 dto.streetAddress().trim(),
-                trimToNull(dto.landmark()),
-                normalizeLowercase(dto.locality()),
+                TextNormalizer.trimToNull(dto.landmark()),
+                TextNormalizer.trimToLowerNull(dto.locality()),
                 dto.city().trim().toLowerCase(Locale.ROOT),
                 dto.pincode().trim()
         );
@@ -93,18 +93,5 @@ public class PropertyService {
                 .map(s -> s.trim().toUpperCase(Locale.ROOT))
                 .filter(s -> !s.isEmpty())
                 .collect(Collectors.toCollection(HashSet::new));
-    }
-
-    private String normalizeLowercase(String value) {
-        String trimmed = trimToNull(value);
-        return trimmed == null ? null : trimmed.toLowerCase(Locale.ROOT);
-    }
-
-    private String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

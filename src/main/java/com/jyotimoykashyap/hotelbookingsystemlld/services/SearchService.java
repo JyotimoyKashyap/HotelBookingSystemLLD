@@ -12,15 +12,14 @@ import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomType;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.PropertyRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository.RoomTypeMaxBookedProjection;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.pricing.PricingStrategy;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.PropertyFilter;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.search.RoomTypeFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +32,7 @@ public class SearchService {
     private final RoomInventoryRepository roomInventoryRepository;
     private final List<PropertyFilter> propertyFilters;
     private final List<RoomTypeFilter> roomTypeFilters;
+    private final PricingStrategy pricingStrategy;
     private final Clock clock;
 
     @Autowired
@@ -40,9 +40,17 @@ public class SearchService {
             PropertyRepository propertyRepository,
             RoomInventoryRepository roomInventoryRepository,
             List<PropertyFilter> propertyFilters,
-            List<RoomTypeFilter> roomTypeFilters
+            List<RoomTypeFilter> roomTypeFilters,
+            PricingStrategy pricingStrategy
     ) {
-        this(propertyRepository, roomInventoryRepository, propertyFilters, roomTypeFilters, Clock.systemUTC());
+        this(
+                propertyRepository,
+                roomInventoryRepository,
+                propertyFilters,
+                roomTypeFilters,
+                pricingStrategy,
+                Clock.systemUTC()
+        );
     }
 
     SearchService(
@@ -50,12 +58,14 @@ public class SearchService {
             RoomInventoryRepository roomInventoryRepository,
             List<PropertyFilter> propertyFilters,
             List<RoomTypeFilter> roomTypeFilters,
+            PricingStrategy pricingStrategy,
             Clock clock
     ) {
         this.propertyRepository = propertyRepository;
         this.roomInventoryRepository = roomInventoryRepository;
         this.propertyFilters = propertyFilters;
         this.roomTypeFilters = roomTypeFilters;
+        this.pricingStrategy = pricingStrategy;
         this.clock = clock;
     }
 
@@ -92,9 +102,8 @@ public class SearchService {
                         RoomTypeMaxBookedProjection::getMaxBookedRooms
                 ));
 
-        long nights = ChronoUnit.DAYS.between(criteria.from(), criteria.to());
         List<PropertySummaryDto> summaries = matchingProperties.stream()
-                .map(property -> toPropertySummary(property, criteria, maxBookedByRoomType, nights))
+                .map(property -> toPropertySummary(property, criteria, maxBookedByRoomType))
                 .filter(summary -> !summary.availableRoomTypes().isEmpty())
                 .toList();
 
@@ -122,8 +131,7 @@ public class SearchService {
     private PropertySummaryDto toPropertySummary(
             Property property,
             SearchCriteria criteria,
-            Map<String, Integer> maxBookedByRoomType,
-            long nights
+            Map<String, Integer> maxBookedByRoomType
     ) {
         List<AvailableRoomTypeDto> availableRoomTypes = property.getRoomTypes().stream()
                 .map(roomType -> {
@@ -139,7 +147,7 @@ public class SearchService {
                         item.roomType().getMaxGuests(),
                         item.availableRooms(),
                         item.roomType().getBasePricePerNight(),
-                        item.roomType().getBasePricePerNight().multiply(BigDecimal.valueOf(nights))
+                        pricingStrategy.calculateTotal(item.roomType(), criteria.from(), criteria.to(), 1)
                 ))
                 .toList();
 

@@ -96,13 +96,7 @@ public class PaymentService {
             return transactionTemplate.execute(status -> {
                 Booking booking = bookingRepository.findById(bookingId)
                         .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
-                if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
-                    throw new ConflictException(
-                            "Booking '" + bookingId + "' is not payable in status " + booking.getStatus()
-                    );
-                }
-
-                booking.setStatus(BookingStatus.PAYMENT_PROCESSING);
+                booking.beginPaymentProcessing();
                 bookingRepository.saveAndFlush(booking);
 
                 Payment pending = paymentRepository.save(new Payment(
@@ -133,10 +127,8 @@ public class PaymentService {
     private void revertClaimOnGatewayError(String bookingId, String paymentId) {
         transactionTemplate.executeWithoutResult(status -> {
             bookingRepository.findById(bookingId).ifPresent(booking -> {
-                if (booking.getStatus() == BookingStatus.PAYMENT_PROCESSING) {
-                    booking.setStatus(BookingStatus.PENDING_PAYMENT);
-                    bookingRepository.save(booking);
-                }
+                booking.revertPaymentProcessing();
+                bookingRepository.save(booking);
             });
             paymentRepository.findById(paymentId).ifPresent(payment -> {
                 if (payment.getStatus() == PaymentStatus.PENDING) {
@@ -178,19 +170,7 @@ public class PaymentService {
             Payment payment = paymentRepository.findById(paymentId)
                     .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
 
-            BookingStatus nextStatus = result.status() == PaymentStatus.SUCCESS
-                    ? BookingStatus.CONFIRMED
-                    : BookingStatus.PAYMENT_FAILED;
-
-            booking.setStatus(nextStatus);
-            bookingRepository.save(booking);
-
-            payment.setStatus(result.status());
-            payment.setGatewayReference(result.gatewayReference());
-            payment.setProcessedAt(Instant.now());
-            Payment savedPayment = paymentRepository.save(payment);
-
-            if (nextStatus == BookingStatus.PAYMENT_FAILED) {
+            if (result.status() != PaymentStatus.SUCCESS) {
                 roomInventoryService.releaseRooms(
                         booking.getRoomType().getId(),
                         booking.getCheckIn(),
@@ -199,7 +179,15 @@ public class PaymentService {
                 );
             }
 
-            return toPaymentResponse(savedPayment, nextStatus);
+            booking.completePayment(result.status());
+            bookingRepository.save(booking);
+
+            payment.setStatus(result.status());
+            payment.setGatewayReference(result.gatewayReference());
+            payment.setProcessedAt(Instant.now());
+            Payment savedPayment = paymentRepository.save(payment);
+
+            return toPaymentResponse(savedPayment, booking.getStatus());
         });
     }
 

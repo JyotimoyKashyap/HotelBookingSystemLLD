@@ -1,5 +1,6 @@
 package com.jyotimoykashyap.hotelbookingsystemlld.entities;
 
+import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ConflictException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -128,6 +129,61 @@ public class Booking extends BaseEntity {
     public void addGuest(BookingGuest guest) {
         guests.add(guest);
         guest.setBooking(this);
+    }
+
+    /**
+     * Claims the booking for payment processing from {@link BookingStatus#PENDING_PAYMENT}.
+     */
+    public void beginPaymentProcessing() {
+        if (status != BookingStatus.PENDING_PAYMENT) {
+            throw new ConflictException(
+                    "Booking '" + getId() + "' is not payable in status " + status
+            );
+        }
+        status = BookingStatus.PAYMENT_PROCESSING;
+    }
+
+    /**
+     * Restores {@link BookingStatus#PENDING_PAYMENT} when a gateway call throws before completion.
+     */
+    public void revertPaymentProcessing() {
+        if (status == BookingStatus.PAYMENT_PROCESSING) {
+            status = BookingStatus.PENDING_PAYMENT;
+        }
+    }
+
+    /**
+     * Transitions the booking out of {@link BookingStatus#PAYMENT_PROCESSING} based on gateway outcome.
+     */
+    public void completePayment(PaymentStatus paymentStatus) {
+        if (status != BookingStatus.PAYMENT_PROCESSING) {
+            throw new ConflictException(
+                    "Booking '" + getId() + "' cannot complete payment from status " + status
+            );
+        }
+        status = paymentStatus == PaymentStatus.SUCCESS
+                ? BookingStatus.CONFIRMED
+                : BookingStatus.PAYMENT_FAILED;
+    }
+
+    /**
+     * Verifies the booking is in a cancellable state ({@link BookingStatus#PENDING_PAYMENT} or
+     * {@link BookingStatus#CONFIRMED}).
+     */
+    public void ensureCancellable() {
+        if (status != BookingStatus.PENDING_PAYMENT && status != BookingStatus.CONFIRMED) {
+            throw new ConflictException(
+                    "Booking '" + getId() + "' cannot be cancelled from status " + status
+            );
+        }
+    }
+
+    /**
+     * Transitions an unpaid or confirmed booking to {@link BookingStatus#CANCELLED}.
+     */
+    public void cancel() {
+        ensureCancellable();
+        status = BookingStatus.CANCELLED;
     }
 
     public User getUser() {

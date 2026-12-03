@@ -21,6 +21,7 @@ import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomTypeRepository
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.UserRepository;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.cancellation.CancellationPolicy;
 import com.jyotimoykashyap.hotelbookingsystemlld.services.cancellation.CancellationPolicy.RefundCalculation;
+import com.jyotimoykashyap.hotelbookingsystemlld.services.pricing.PricingStrategy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -31,7 +32,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -48,6 +48,7 @@ public class BookingService {
     private final CancellationRepository cancellationRepository;
     private final RoomInventoryService roomInventoryService;
     private final CancellationPolicy cancellationPolicy;
+    private final PricingStrategy pricingStrategy;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
@@ -60,6 +61,7 @@ public class BookingService {
             CancellationRepository cancellationRepository,
             RoomInventoryService roomInventoryService,
             CancellationPolicy cancellationPolicy,
+            PricingStrategy pricingStrategy,
             TransactionTemplate transactionTemplate
     ) {
         this(
@@ -70,6 +72,7 @@ public class BookingService {
                 cancellationRepository,
                 roomInventoryService,
                 cancellationPolicy,
+                pricingStrategy,
                 transactionTemplate,
                 Clock.systemUTC()
         );
@@ -83,6 +86,7 @@ public class BookingService {
             CancellationRepository cancellationRepository,
             RoomInventoryService roomInventoryService,
             CancellationPolicy cancellationPolicy,
+            PricingStrategy pricingStrategy,
             TransactionTemplate transactionTemplate,
             Clock clock
     ) {
@@ -93,6 +97,7 @@ public class BookingService {
         this.cancellationRepository = cancellationRepository;
         this.roomInventoryService = roomInventoryService;
         this.cancellationPolicy = cancellationPolicy;
+        this.pricingStrategy = pricingStrategy;
         this.transactionTemplate = transactionTemplate;
         this.clock = clock;
     }
@@ -123,10 +128,9 @@ public class BookingService {
                 );
             }
 
-            long nights = ChronoUnit.DAYS.between(request.checkIn(), request.checkOut());
-            BigDecimal totalAmount = roomType.getBasePricePerNight()
-                    .multiply(BigDecimal.valueOf(nights))
-                    .multiply(BigDecimal.valueOf(request.roomsRequested()));
+            BigDecimal totalAmount = pricingStrategy.calculateTotal(
+                    roomType, request.checkIn(), request.checkOut(), request.roomsRequested()
+            );
             if (totalAmount.compareTo(MAX_BOOKING_TOTAL_AMOUNT) > 0) {
                 throw new IllegalArgumentException("Booking totalAmount exceeds maximum supported amount");
             }
@@ -149,8 +153,8 @@ public class BookingService {
             for (GuestDetailsDto guestDto : request.guests()) {
                 booking.addGuest(new BookingGuest(
                         guestDto.name().trim(),
-                        trimToNull(guestDto.email()),
-                        trimToNull(guestDto.phone()),
+                        TextNormalizer.trimToNull(guestDto.email()),
+                        TextNormalizer.trimToNull(guestDto.phone()),
                         guestDto.isPrimary()
                 ));
             }
@@ -175,12 +179,7 @@ public class BookingService {
             Booking booking = bookingRepository.findById(bookingId)
                     .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
 
-            if (booking.getStatus() != BookingStatus.PENDING_PAYMENT
-                    && booking.getStatus() != BookingStatus.CONFIRMED) {
-                throw new ConflictException(
-                        "Booking '" + bookingId + "' cannot be cancelled from status " + booking.getStatus()
-                );
-            }
+            booking.ensureCancellable();
             if (cancellationRepository.existsByBookingId(bookingId)) {
                 throw new ConflictException("Booking '" + bookingId + "' is already cancelled");
             }
@@ -194,10 +193,10 @@ public class BookingService {
                     booking.getRoomsBooked()
             );
 
-            booking.setStatus(BookingStatus.CANCELLED);
+            booking.cancel();
             bookingRepository.save(booking);
 
-            String reason = request == null ? null : trimToNull(request.reason());
+            String reason = request == null ? null : TextNormalizer.trimToNull(request.reason());
             Cancellation cancellation = cancellationRepository.save(new Cancellation(
                     booking,
                     reason,
@@ -255,7 +254,9 @@ public class BookingService {
             throw new IllegalArgumentException("At least one guest is required");
         }
         boolean hasPrimaryWithContact = request.guests().stream()
-                .anyMatch(g -> g.isPrimary() && !isBlank(g.email()) && !isBlank(g.phone()));
+                .anyMatch(g -> g.isPrimary()
+                        && !TextNormalizer.isBlank(g.email())
+                        && !TextNormalizer.isBlank(g.phone()));
         if (!hasPrimaryWithContact) {
             throw new IllegalArgumentException("At least one primary guest with email and phone is required");
         }
@@ -279,17 +280,5 @@ public class BookingService {
                 booking.getTotalAmount(),
                 booking.getCreatedAt()
         );
-    }
-
-    private boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
-    }
-
-    private String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }
