@@ -153,5 +153,7 @@ These indexes will be declared on the JPA entities (via `@Table(indexes = ...)` 
 | `payments` | `idx_payments_booking_time` | `(booking_id, processed_at)` | Composite | Listing payment attempts for a booking in chronological order |
 | `cancellations` | `uk_cancellations_booking` | `(booking_id)` | Unique | Enforcing single cancellation per booking and fast audit lookup |
 
+> **Note on Proposed Pricing Extension:** For the proposed per-owner / per-property pricing rules schema (`pricing_rules`, `booking_price_adjustments`, and property-level base pricing), see [pricing-lld.md](pricing-lld.md#4-schema--per-property-rule-scoping).
+
 
 
