@@ -2,7 +2,6 @@
 
 import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomInventory;
 import com.jyotimoykashyap.hotelbookingsystemlld.entities.RoomType;
-import com.jyotimoykashyap.hotelbookingsystemlld.exceptions.ConflictException;
 import com.jyotimoykashyap.hotelbookingsystemlld.repositories.RoomInventoryRepository;
 import org.springframework.stereotype.Service;
 
@@ -19,63 +18,52 @@ public class RoomInventoryService {
 
     private final RoomInventoryRepository roomInventoryRepository;
 
-<span class="fc" id="L22">    public RoomInventoryService(RoomInventoryRepository roomInventoryRepository) {</span>
-<span class="fc" id="L23">        this.roomInventoryRepository = roomInventoryRepository;</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L21">    public RoomInventoryService(RoomInventoryRepository roomInventoryRepository) {</span>
+<span class="fc" id="L22">        this.roomInventoryRepository = roomInventoryRepository;</span>
+<span class="fc" id="L23">    }</span>
 
     /**
      * Atomically reserves {@code roomsRequested} across every night in {@code [checkIn, checkOut)}.
      * Must be invoked inside an active transaction; optimistic lock conflicts are retried by callers.
      */
     public void holdRooms(RoomType roomType, LocalDate checkIn, LocalDate checkOut, int roomsRequested) {
-<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (roomsRequested &lt; 1) {</span>
-<span class="fc" id="L32">            throw new IllegalArgumentException(&quot;roomsRequested must be at least 1&quot;);</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (roomsRequested &lt; 1) {</span>
+<span class="fc" id="L31">            throw new IllegalArgumentException(&quot;roomsRequested must be at least 1&quot;);</span>
         }
-<span class="pc bpc" id="L34" title="2 of 6 branches missed.">        if (checkIn == null || checkOut == null || !checkIn.isBefore(checkOut)) {</span>
-<span class="fc" id="L35">            throw new IllegalArgumentException(&quot;Check-out date must be after check-in date&quot;);</span>
+<span class="pc bpc" id="L33" title="2 of 6 branches missed.">        if (checkIn == null || checkOut == null || !checkIn.isBefore(checkOut)) {</span>
+<span class="fc" id="L34">            throw new IllegalArgumentException(&quot;Check-out date must be after check-in date&quot;);</span>
         }
-<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (ChronoUnit.DAYS.between(checkIn, checkOut) &gt; StayDateValidator.MAX_STAY_NIGHTS) {</span>
-<span class="fc" id="L38">            throw new IllegalArgumentException(</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (ChronoUnit.DAYS.between(checkIn, checkOut) &gt; StayDateValidator.MAX_STAY_NIGHTS) {</span>
+<span class="fc" id="L37">            throw new IllegalArgumentException(</span>
                     &quot;Stay duration cannot exceed &quot; + StayDateValidator.MAX_STAY_NIGHTS + &quot; nights&quot;
             );
         }
-<span class="fc" id="L42">        Map&lt;LocalDate, RoomInventory&gt; existingByDate = roomInventoryRepository</span>
-<span class="fc" id="L43">                .findForDateRange(roomType.getId(), checkIn, checkOut)</span>
-<span class="fc" id="L44">                .stream()</span>
-<span class="fc" id="L45">                .collect(Collectors.toMap(RoomInventory::getStayDate, Function.identity()));</span>
+<span class="fc" id="L41">        Map&lt;LocalDate, RoomInventory&gt; existingByDate = roomInventoryRepository</span>
+<span class="fc" id="L42">                .findForDateRange(roomType.getId(), checkIn, checkOut)</span>
+<span class="fc" id="L43">                .stream()</span>
+<span class="fc" id="L44">                .collect(Collectors.toMap(RoomInventory::getStayDate, Function.identity()));</span>
 
-<span class="fc" id="L47">        List&lt;RoomInventory&gt; toSave = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L48" title="All 2 branches covered.">        for (LocalDate date = checkIn; date.isBefore(checkOut); date = date.plusDays(1)) {</span>
-<span class="fc" id="L49">            RoomInventory inventory = existingByDate.get(date);</span>
-<span class="fc bfc" id="L50" title="All 2 branches covered.">            int currentBooked = inventory != null ? inventory.getBookedRooms() : 0;</span>
-<span class="fc" id="L51">            int remaining = roomType.getTotalInventory() - currentBooked;</span>
-
-<span class="fc bfc" id="L53" title="All 2 branches covered.">            if (roomsRequested &gt; remaining) {</span>
-<span class="fc" id="L54">                throw new ConflictException(</span>
-<span class="fc" id="L55">                        &quot;Insufficient inventory for room type '&quot; + roomType.getName() + &quot;' on &quot; + date</span>
-                );
+<span class="fc" id="L46">        List&lt;RoomInventory&gt; toSave = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (LocalDate date = checkIn; date.isBefore(checkOut); date = date.plusDays(1)) {</span>
+<span class="fc" id="L48">            RoomInventory inventory = existingByDate.get(date);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">            if (inventory == null) {</span>
+<span class="fc" id="L50">                inventory = new RoomInventory(roomType, date, 0);</span>
             }
-
-<span class="fc" id="L59">            int updatedBooked = Math.addExact(currentBooked, roomsRequested);</span>
-<span class="fc bfc" id="L60" title="All 2 branches covered.">            if (inventory == null) {</span>
-<span class="fc" id="L61">                inventory = new RoomInventory(roomType, date, updatedBooked);</span>
-            } else {
-<span class="fc" id="L63">                inventory.setBookedRooms(updatedBooked);</span>
-            }
-<span class="fc" id="L65">            toSave.add(inventory);</span>
+<span class="fc" id="L52">            inventory.reserve(roomsRequested);</span>
+<span class="fc" id="L53">            toSave.add(inventory);</span>
         }
-<span class="fc" id="L67">        roomInventoryRepository.saveAll(toSave);</span>
-<span class="fc" id="L68">    }</span>
+<span class="fc" id="L55">        roomInventoryRepository.saveAll(toSave);</span>
+<span class="fc" id="L56">    }</span>
 
     /**
      * Releases {@code roomsToRelease} across {@code [checkIn, checkOut)} on cancellation or payment failure.
      */
     public void releaseRooms(String roomTypeId, LocalDate checkIn, LocalDate checkOut, int roomsToRelease) {
-<span class="fc" id="L74">        List&lt;RoomInventory&gt; existing = roomInventoryRepository.findForDateRange(roomTypeId, checkIn, checkOut);</span>
-<span class="fc bfc" id="L75" title="All 2 branches covered.">        for (RoomInventory inventory : existing) {</span>
-<span class="fc" id="L76">            inventory.setBookedRooms(Math.max(0, inventory.getBookedRooms() - roomsToRelease));</span>
-<span class="fc" id="L77">        }</span>
-<span class="fc" id="L78">        roomInventoryRepository.saveAll(existing);</span>
-<span class="fc" id="L79">    }</span>
+<span class="fc" id="L62">        List&lt;RoomInventory&gt; existing = roomInventoryRepository.findForDateRange(roomTypeId, checkIn, checkOut);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        for (RoomInventory inventory : existing) {</span>
+<span class="fc" id="L64">            inventory.release(roomsToRelease);</span>
+<span class="fc" id="L65">        }</span>
+<span class="fc" id="L66">        roomInventoryRepository.saveAll(existing);</span>
+<span class="fc" id="L67">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

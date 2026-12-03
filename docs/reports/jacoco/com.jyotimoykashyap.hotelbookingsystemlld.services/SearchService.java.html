@@ -136,42 +136,41 @@ public class SearchService {
 <span class="fc" id="L136">        List&lt;AvailableRoomTypeDto&gt; availableRoomTypes = property.getRoomTypes().stream()</span>
 <span class="fc" id="L137">                .map(roomType -&gt; {</span>
 <span class="fc" id="L138">                    int maxBooked = maxBookedByRoomType.getOrDefault(roomType.getId(), 0);</span>
-<span class="fc" id="L139">                    int availableRooms = Math.max(0, roomType.getTotalInventory() - maxBooked);</span>
-<span class="fc" id="L140">                    return new RoomAvailability(roomType, availableRooms);</span>
+<span class="fc" id="L139">                    return new RoomAvailability(roomType, roomType.availableRooms(maxBooked));</span>
                 })
-<span class="fc" id="L142">                .filter(item -&gt; roomTypeFilters.stream()</span>
-<span class="fc" id="L143">                        .allMatch(filter -&gt; filter.matches(item.roomType(), item.availableRooms(), criteria)))</span>
-<span class="fc" id="L144">                .map(item -&gt; new AvailableRoomTypeDto(</span>
-<span class="fc" id="L145">                        item.roomType().getId(),</span>
-<span class="fc" id="L146">                        item.roomType().getName(),</span>
-<span class="fc" id="L147">                        item.roomType().getMaxGuests(),</span>
-<span class="fc" id="L148">                        item.availableRooms(),</span>
-<span class="fc" id="L149">                        item.roomType().getBasePricePerNight(),</span>
-<span class="fc" id="L150">                        pricingStrategy.calculateTotal(item.roomType(), criteria.from(), criteria.to(), 1)</span>
+<span class="fc" id="L141">                .filter(item -&gt; roomTypeFilters.stream()</span>
+<span class="fc" id="L142">                        .allMatch(filter -&gt; filter.matches(item.roomType(), item.availableRooms(), criteria)))</span>
+<span class="fc" id="L143">                .map(item -&gt; new AvailableRoomTypeDto(</span>
+<span class="fc" id="L144">                        item.roomType().getId(),</span>
+<span class="fc" id="L145">                        item.roomType().getName(),</span>
+<span class="fc" id="L146">                        item.roomType().getMaxGuests(),</span>
+<span class="fc" id="L147">                        item.availableRooms(),</span>
+<span class="fc" id="L148">                        item.roomType().getBasePricePerNight(),</span>
+<span class="fc" id="L149">                        pricingStrategy.calculateTotal(item.roomType(), criteria.from(), criteria.to(), 1)</span>
                 ))
-<span class="fc" id="L152">                .toList();</span>
+<span class="fc" id="L151">                .toList();</span>
 
-<span class="fc" id="L154">        Address address = property.getAddress();</span>
-<span class="fc" id="L155">        AddressDto addressDto = new AddressDto(</span>
-<span class="fc" id="L156">                address.getStreetAddress(),</span>
-<span class="fc" id="L157">                address.getLandmark(),</span>
-<span class="fc" id="L158">                address.getLocality(),</span>
-<span class="fc" id="L159">                address.getCity(),</span>
-<span class="fc" id="L160">                address.getPincode()</span>
+<span class="fc" id="L153">        Address address = property.getAddress();</span>
+<span class="fc" id="L154">        AddressDto addressDto = new AddressDto(</span>
+<span class="fc" id="L155">                address.getStreetAddress(),</span>
+<span class="fc" id="L156">                address.getLandmark(),</span>
+<span class="fc" id="L157">                address.getLocality(),</span>
+<span class="fc" id="L158">                address.getCity(),</span>
+<span class="fc" id="L159">                address.getPincode()</span>
         );
 
-<span class="fc" id="L163">        List&lt;String&gt; amenities = property.getAmenities().stream().sorted().toList();</span>
-<span class="fc" id="L164">        return new PropertySummaryDto(</span>
-<span class="fc" id="L165">                property.getId(),</span>
-<span class="fc" id="L166">                property.getName(),</span>
-<span class="fc" id="L167">                property.getStarRating(),</span>
+<span class="fc" id="L162">        List&lt;String&gt; amenities = property.getAmenities().stream().sorted().toList();</span>
+<span class="fc" id="L163">        return new PropertySummaryDto(</span>
+<span class="fc" id="L164">                property.getId(),</span>
+<span class="fc" id="L165">                property.getName(),</span>
+<span class="fc" id="L166">                property.getStarRating(),</span>
                 addressDto,
                 amenities,
                 availableRoomTypes
         );
     }
 
-<span class="fc" id="L174">    private record RoomAvailability(RoomType roomType, int availableRooms) {</span>
+<span class="fc" id="L173">    private record RoomAvailability(RoomType roomType, int availableRooms) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

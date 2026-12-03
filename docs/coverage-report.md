@@ -1,13 +1,13 @@
 # Test, Code Coverage & Mutation Testing Report
 
-Coverage and mutation testing report generated across all **58 tests** (**15 test classes**: unit tests + H2 end-to-end integration tests) using `./gradlew clean test pitest` (`test` finalizes `jacocoTestReport`).
+Coverage and mutation testing report generated across all **61 tests** (**17 test classes**: unit tests + H2 end-to-end integration tests) using `./gradlew clean test pitest` (`test` finalizes `jacocoTestReport`).
 
 - **Published Reports (`docs/reports/`):**
   - JaCoCo HTML Report: [docs/reports/jacoco/index.html](reports/jacoco/index.html)
   - JaCoCo XML Report: [docs/reports/jacoco/jacocoTestReport.xml](reports/jacoco/jacocoTestReport.xml)
   - PITest HTML Report: [docs/reports/pitest/index.html](reports/pitest/index.html)
   - PITest XML Report: [docs/reports/pitest/mutations.xml](reports/pitest/mutations.xml)
-- **Test Status:** 58/58 passed (`0` skipped, `0` failures, `0` errors)
+- **Test Status:** 61/61 passed (`0` skipped, `0` failures, `0` errors)
 
 ---
 
@@ -15,10 +15,10 @@ Coverage and mutation testing report generated across all **58 tests** (**15 tes
 
 | Metric | Coverage | Covered / Total |
 | :--- | :--- | :--- |
-| **Instructions** | **91.7%** | `3,521 / 3,839` |
-| **Lines** | **87.1%** | `801 / 920` |
-| **Branches** | **83.3%** | `170 / 204` |
-| **Methods** | **80.4%** | `266 / 331` |
+| **Instructions** | **91.3%** | `3,540 / 3,877` |
+| **Lines** | **86.2%** | `801 / 929` |
+| **Branches** | **83.8%** | `171 / 204` |
+| **Methods** | **79.3%** | `268 / 338` |
 
 ---
 
@@ -32,9 +32,9 @@ Coverage and mutation testing report generated across all **58 tests** (**15 tes
 | `dto` | **100.0%** (`22/22`) | — | **100.0%** (`22/22`) |
 | `exceptions` | **100.0%** (`4/4`) | — | **100.0%** (`2/2`) |
 | `controllers` | **98.1%** (`51/52`) | **50.0%** (`3/6`) | **96.4%** (`27/28`) |
-| `services` | **98.0%** (`384/392`) | **88.0%** (`95/108`) | **97.2%** (`70/72`) |
+| `services` | **97.8%** (`364/372`) | **87.2%** (`82/94`) | **97.2%** (`70/72`) |
 | `services.payment` | **97.1%** (`68/70`) | **91.7%** (`22/24`) | **92.6%** (`25/27`) |
-| `entities` | **68.3%** (`228/334`) | **52.9%** (`18/34`) | **62.9%** (`100/159`) |
+| `entities` | **68.3%** (`248/363`) | **66.7%** (`32/48`) | **61.4%** (`102/166`) |
 | `(root)` | **33.3%** (`1/3`) | — | **50.0%** (`1/2`) |
 
 ---
@@ -45,12 +45,12 @@ Coverage and mutation testing report generated across all **58 tests** (**15 tes
 | Class | Line Coverage | Branch Coverage | Method Coverage |
 | :--- | :--- | :--- | :--- |
 | [PropertyService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PropertyService.java) | **100.0%** (`41/41`) | **100.0%** (`6/6`) | **100.0%** (`8/8`) |
-| [SearchService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/SearchService.java) | **100.0%** (`70/70`) | **87.5%** (`14/16`) | **100.0%** (`15/15`) |
+| [RoomInventoryService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/RoomInventoryService.java) | **100.0%** (`28/28`) | **87.5%** (`14/16`) | **100.0%** (`3/3`) |
+| [SearchService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/SearchService.java) | **100.0%** (`69/69`) | **87.5%** (`14/16`) | **100.0%** (`15/15`) |
 | [TextNormalizer.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/TextNormalizer.java) | **100.0%** (`7/7`) | **100.0%** (`10/10`) | **100.0%** (`3/3`) |
-| [RoomInventoryService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/RoomInventoryService.java) | **100.0%** (`34/34`) | **90.0%** (`18/20`) | **100.0%** (`3/3`) |
 | [StayDateValidator.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/StayDateValidator.java) | **100.0%** (`8/8`) | **80.0%** (`8/10`) | **100.0%** (`1/1`) |
-| [BookingService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/BookingService.java) | **98.2%** (`107/109`) | **79.2%** (`19/24`) | **100.0%** (`20/20`) |
-| [PaymentService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentService.java) | **97.9%** (`93/95`) | **88.9%** (`16/18`) | **87.5%** (`14/16`) |
+| [BookingService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/BookingService.java) | **98.1%** (`104/106`) | **77.3%** (`17/22`) | **100.0%** (`20/20`) |
+| [PaymentService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentService.java) | **97.6%** (`83/85`) | **90.0%** (`9/10`) | **87.5%** (`14/16`) |
 | [OwnerService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/OwnerService.java) | **84.6%** (`11/13`) | **100.0%** (`2/2`) | **100.0%** (`2/2`) |
 | [UserService.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/services/UserService.java) | **84.6%** (`11/13`) | **100.0%** (`2/2`) | **100.0%** (`2/2`) |
 
@@ -82,23 +82,31 @@ Coverage and mutation testing report generated across all **58 tests** (**15 tes
 | [PaymentController.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/PaymentController.java) | **100.0%** (`4/4`) | — | **100.0%** (`2/2`) |
 | [GlobalExceptionHandler.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/controllers/GlobalExceptionHandler.java) | **95.2%** (`20/21`) | **50.0%** (`1/2`) | **91.7%** (`11/12`) |
 
+### Rich Domain Entities (`entities` with Invariants)
+| Class | Line Coverage | Branch Coverage | Method Coverage |
+| :--- | :--- | :--- | :--- |
+| [Booking.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/Booking.java) | **75.9%** (`60/79`) | **92.9%** (`13/14`) | **66.7%** (`22/33`) |
+| [RoomInventory.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/RoomInventory.java) | **72.0%** (`18/25`) | **100.0%** (`2/2`) | **63.6%** (`7/11`) |
+| [RoomType.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/RoomType.java) | **71.9%** (`23/32`) | **100.0%** (`2/2`) | **68.8%** (`11/16`) |
+| [Payment.java](../src/main/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/Payment.java) | **68.5%** (`37/54`) | **91.7%** (`11/12`) | **59.1%** (`13/22`) |
+
 ---
 
 ## 4. PITest Mutation Testing Results (`services.*`)
 
-PITest (`info.solidsoft.pitest` `1.19.0`, `DEFAULTS` mutator group) is scoped to `com.jyotimoykashyap.hotelbookingsystemlld.services.*` against unit tests in `com.jyotimoykashyap.hotelbookingsystemlld.services.*Test` (`12` test classes, `22` mutated classes, `351` test runs, `1.52` tests/mutation).
+PITest (`info.solidsoft.pitest` `1.19.0`, `DEFAULTS` mutator group) is scoped to `com.jyotimoykashyap.hotelbookingsystemlld.services.*` against unit tests in `com.jyotimoykashyap.hotelbookingsystemlld.services.*Test` (`12` test classes, `22` mutated classes, `324` test runs, `1.49` tests/mutation).
 
 ### Overall PITest Summary
 
 | Metric | Baseline | Current |
 | :--- | :---: | :---: |
-| **Line coverage (mutated classes)** | `469/505` (93%) | `486/502` (**97%**) |
-| **Mutations generated** | 238 | 231 |
-| **Mutations killed** | 161 (**68%**) | 217 (**94%**) |
-| **Mutations survived** | 63 | 10 |
+| **Line coverage (mutated classes)** | `469/505` (93%) | `466/482` (**97%**) |
+| **Mutations generated** | 238 | 217 |
+| **Mutations killed** | 161 (**68%**) | 205 (**94%**) |
+| **Mutations survived** | 63 | 8 |
 | **Mutations with no coverage** | 14 | 4 |
 | **Test strength** | 72% | **96%** |
-| **Total runtime** | 15s | 16s |
+| **Total runtime** | 15s | 14s |
 
 ### Mutation Coverage by Class
 
@@ -106,7 +114,7 @@ PITest (`info.solidsoft.pitest` `1.19.0`, `DEFAULTS` mutator group) is scoped to
 | :--- | :---: | :---: | :---: | :---: |
 | `OwnerService` | `2/2` | **100%** | 0 | 0 |
 | `UserService` | `2/2` | **100%** | 0 | 0 |
-| `RoomInventoryService` | `16/16` | **100%** | 0 | 0 |
+| `RoomInventoryService` | `11/11` | **100%** | 0 | 0 |
 | `StayDateValidator` | `6/6` | **100%** | 0 | 0 |
 | `TextNormalizer` | `9/9` | **100%** | 0 | 0 |
 | `cancellation.TieredCancellationPolicy` | `10/10` | **100%** | 0 | 0 |
@@ -121,11 +129,11 @@ PITest (`info.solidsoft.pitest` `1.19.0`, `DEFAULTS` mutator group) is scoped to
 | `search.GuestCapacityFilter` | `3/3` | **100%** | 0 | 0 |
 | `search.PriceRangeFilter` | `8/8` | **100%** | 0 | 0 |
 | `search.StarRatingFilter` | `5/5` | **100%** | 0 | 0 |
-| `SearchService` | `30/31` | **97%** | 1 | 0 |
+| `SearchService` | `29/30` | **97%** | 1 | 0 |
 | `PropertyService` | `12/13` | **92%** | 1 | 0 |
 | `search.AmenitiesFilter` | `8/9` | **89%** | 1 | 0 |
-| `BookingService` | `34/39` | **87%** | 4 | 1 |
-| `PaymentService` | `33/39` | **85%** | 3 | 3 |
+| `PaymentService` | `29/33` | **88%** | 1 | 3 |
+| `BookingService` | `32/37` | **86%** | 4 | 1 |
 
 ### Mutation Coverage by Mutator
 
@@ -133,23 +141,25 @@ PITest (`info.solidsoft.pitest` `1.19.0`, `DEFAULTS` mutator group) is scoped to
 | :--- | :---: | :---: | :---: | :---: |
 | `BooleanFalseReturnValsMutator` | `7/7` | **100%** | 0 | 0 |
 | `BooleanTrueReturnValsMutator` | `16/16` | **100%** | 0 | 0 |
-| `MathMutator` | `6/6` | **100%** | 0 | 0 |
-| `RemoveConditionalMutator_ORDER_ELSE` | `20/20` | **100%** | 0 | 0 |
+| `MathMutator` | `2/2` | **100%** | 0 | 0 |
+| `RemoveConditionalMutator_ORDER_ELSE` | `18/18` | **100%** | 0 | 0 |
+| `VoidMethodCallMutator` | `29/30` | **97%** | 1 | 0 |
 | `EmptyObjectReturnValsMutator` | `18/19` | **95%** | 1 | 0 |
-| `RemoveConditionalMutator_EQUAL_ELSE` | `55/59` | **93%** | 4 | 0 |
+| `RemoveConditionalMutator_EQUAL_ELSE` | `50/54` | **93%** | 4 | 0 |
 | `NullReturnValsMutator` | `49/53` | **92%** | 0 | 4 |
-| `ConditionalsBoundaryMutator` | `18/20` | **90%** | 2 | 0 |
-| `VoidMethodCallMutator` | `28/31` | **90%** | 3 | 0 |
+| `ConditionalsBoundaryMutator` | `16/18` | **89%** | 2 | 0 |
 
 ---
 
-## 5. Test Suite Inventory (58 Tests across 15 Test Classes)
+## 5. Test Suite Inventory (61 Tests across 17 Test Classes)
 
 | Test Class | Tests | Scope |
 | :--- | :---: | :--- |
 | [HotelBookingE2EIntegrationTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/HotelBookingE2EIntegrationTest.java) | 5 | Full HTTP + H2 lifecycle, idempotency, payment failure release, concurrent booking & payment races, validation/HTTP/JSON error responses |
 | [HotelBookingSystemLldApplicationTests.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/HotelBookingSystemLldApplicationTests.java) | 1 | Spring Boot context & Hibernate H2 DDL boot check |
 | [BookingTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/BookingTest.java) | 1 | Domain state transitions (`beginPaymentProcessing`, `revertPaymentProcessing`, `completePayment`, `cancel`) and invalid transition `409` guards |
+| [PaymentEntityTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/PaymentEntityTest.java) | 1 | `Payment` lifecycle transitions (`complete`, `markFailedOnError`) and idempotent replay guards |
+| [RoomInventoryAndTypeTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/entities/RoomInventoryAndTypeTest.java) | 2 | `RoomInventory` capacity/release floor and `RoomType` guest capacity & availability calculations |
 | [BookingServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/BookingServiceTest.java) | 11 | Booking creation & retrieval, missing entity 404s, multi-guest validation & blank fields, exact capacity & overflow, date bounds, optimistic & unique-key retries, cancellation |
 | [PaymentServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/PaymentServiceTest.java) | 7 | Two-phase claim/finalize, gateway error rollback (`FAILED` & `processedAt`), idempotency replay/conflict/concurrent claim, pre-booking validation, sanitized details, failure release retry exhaustion |
 | [RoomInventoryServiceTest.java](../src/test/java/com/jyotimoykashyap/hotelbookingsystemlld/services/RoomInventoryServiceTest.java) | 6 | Per-night holds/releases, exact capacity sellout, zero/same-day boundary checks, integer overflow guard, exact 90-night & max-stay limit |
@@ -166,7 +176,7 @@ PITest (`info.solidsoft.pitest` `1.19.0`, `DEFAULTS` mutator group) is scoped to
 ---
 
 ## 6. Notes on Uncovered Lines & Remaining Mutants
-- **`entities` (`68.3%`):** Unused JPA boilerplate setters and `BaseEntity.equals`/`hashCode` branches (`Booking` branch coverage is `92.9%`).
+- **`entities` (`68.3%`):** Unused JPA boilerplate setters and `BaseEntity.equals`/`hashCode` branches (`Booking` branch coverage is `92.9%`, `Payment` `91.7%`, `RoomInventory` `100.0%`, `RoomType` `100.0%`).
 - **`GlobalExceptionHandler` (`95.2%`):** Only `UnsupportedOperationException` (`501`) remains unhit.
 - **`(root)` (`33.3%`):** `HotelBookingSystemLldApplication.main(...)` entry point.
 - **PITest scope:** Integration tests (`HotelBookingE2EIntegrationTest`, `HotelBookingSystemLldApplicationTests`) are intentionally excluded from `targetTests` so PITest runs quickly against pure unit tests without booting Spring/H2 per mutant.
